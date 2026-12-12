@@ -41,8 +41,8 @@ export const Gnomelet = GObject.registerClass(
             this._settings = settings;
             this._resourceProvider = resourceProvider;
             this._openPrefs = openPrefs;
-            // Doom pack characters glide between the 20 Hz ticks; regular ones jump per tick
-            this._smoothMotion = DOOM_TYPES.includes(typeName);
+            // Pack characters always glide between the 20 Hz ticks; the rest follow the setting
+            this._alwaysSmooth = DOOM_TYPES.includes(typeName);
 
             // --- State Initialization ---
             this._state = State.FALLING;
@@ -1035,7 +1035,8 @@ export const Gnomelet = GObject.registerClass(
 
         /** Places the actor; Doom characters glide between ticks unless `snap`. */
         _placeActor(snap = false) {
-            if (this._smoothMotion) {
+            // Gliding is drawn by the compositor at the display's refresh rate (60, 120 Hz...)
+            if (this._alwaysSmooth || this._settings.get_boolean('smooth-motion')) {
                 placeActor(this.actor, Math.floor(this._x), Math.floor(this._y), snap);
             } else {
                 this.actor.set_position(Math.floor(this._x), Math.floor(this._y));
@@ -1049,7 +1050,8 @@ export const Gnomelet = GObject.registerClass(
 
         /** Manifest animation name for this tick: the state's, or a rolled idle variation. */
         _animationName() {
-            return this._withIdleVariant(this._stateAnimationName());
+            const once = this._transitionAnimation();
+            return once ?? this._withIdleVariant(this._stateAnimationName());
         }
 
         _scheduler() {
@@ -1174,14 +1176,36 @@ export const Gnomelet = GObject.registerClass(
         }
 
         /** Name of the manifest animation for the current state. */
+        /**
+         * One-off animation after a change of state: waking up after sleep and
+         * touching down after a fall. Only characters whose manifest has it.
+         */
+        _transitionAnimation() {
+            const prev = this._animState;
+            this._animState = this._state;
+            if (prev !== this._state) {
+                let name = null;
+                if (this._state === State.IDLE || this._state === State.WALKING) {
+                    if (prev === State.SLEEP) name = 'wake';
+                    else if (prev === State.FALLING) name = 'land';
+                }
+                const anim = name && this._frameImages?.animations?.[name];
+                this._transition = anim ? name : null;
+                this._transitionTicks = anim ? anim.frames.length * anim.ticks : 0;
+            }
+            if (this._transition && this._transitionTicks-- > 0) return this._transition;
+            this._transition = null;
+            return null;
+        }
+
         _stateAnimationName() {
             switch (this._state) {
                 case State.CHASING:
                 case State.FLEEING:
                 case State.RUNNING:    return 'run';
                 case State.FLOATING:   return 'float';
+                case State.SLEEP:      return this._frameImages?.animations?.sleep ? 'sleep' : 'idle';
                 case State.IDLE:
-                case State.SLEEP:
                 case State.INTERACTING: return 'idle';
                 case State.JUMPING:    return 'jump';
                 case State.FALLING:    return 'fall';

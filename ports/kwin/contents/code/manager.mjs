@@ -21,7 +21,7 @@ import { PointerTracker, PortalGate } from './behavior.mjs';
 import { NOTICE_RANGE, PORTAL_DEMON_TTL, DEFAULT_TYPES, SLAYER_TYPES } from './utils.mjs';
 
 const isSlayer = t => SLAYER_TYPES.includes(t);   // sempre exatamente um Slayer (clássico ou Eternal) em cena quando selecionado
-const DEMONS = ['Imp', 'Imp2', 'Cacodemon'];   // Imp2: variação visual do Imp (mesma classe e IA)
+const DEMONS = ['Thornling', 'Puffweed', 'Nimbus'];   // Imp2: variação visual do Imp (mesma classe e IA)
 
 export class GnomeletManager {
     constructor(settings, host) {
@@ -357,12 +357,12 @@ export class GnomeletManager {
         const cbFor = (owner) => (x, y, vx, vy, dmg) => this._spawnProjectile(x, y, vx, vy, owner, dmg);
         let p;
         switch (type) {
-            case 'Imp':
-            case 'Imp2':       p = new Imp(...args, cbFor('imp')); break;
-            case 'Cacodemon':  p = new Cacodemon(...args, cbFor('caco')); break;
-            case 'LostSoul':   p = new LostSoul(...args, cbFor('caco')); break;
-            case 'DoomSlayer':
-            case 'DoomEternal': p = new DoomSlayer(...args, cbFor('slayer')); break;
+            case 'Thornling':
+            case 'Puffweed':       p = new Imp(...args, cbFor('imp')); break;
+            case 'Nimbus':  p = new Cacodemon(...args, cbFor('caco')); break;
+            case 'Glim':   p = new LostSoul(...args, cbFor('caco')); break;
+            case 'Thimble':
+            case 'Thimble Dusk': p = new DoomSlayer(...args, cbFor('slayer')); break;
             default:           return new Gnomelet(...args);
         }
         this._applyHealth(p, true);

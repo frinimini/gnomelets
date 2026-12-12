@@ -34,8 +34,8 @@ export const State = {
 
 // --- Doom pack (from carlosbrito92/doomelets) ---
 // Doom folders in images/ only take part when the "Doom Pack" setting is on.
-export const SLAYER_TYPES = ['DoomSlayer', 'DoomEternal']; // only one is ever on screen
-export const DOOM_TYPES = [...SLAYER_TYPES, 'Imp', 'Imp2', 'Cacodemon', 'LostSoul', 'Pinky', 'Daisy'];
+export const SLAYER_TYPES = ['Thimble', 'Thimble Dusk']; // only one is ever on screen
+export const DOOM_TYPES = [...SLAYER_TYPES, 'Thornling', 'Puffweed', 'Nimbus', 'Glim', 'Truffle', 'Dot'];
 export const SMOOTH_SNAP_PX = 48;           // jumps bigger than this (px/tick) are not smoothed
 export const CURIOSITY_RANGE = 220;         // px: how far away a character notices the pointer
 export const CURIOSITY_NOTICE_TICKS = 6;    // ticks near the pointer before turning to it (~0.3 s)

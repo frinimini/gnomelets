@@ -19,7 +19,7 @@ import "../code/sprites.mjs" as Sprites
 Item {
     id: root
 
-    readonly property var characterTypes: ["DoomSlayer", "Imp", "Cacodemon", "Daisy", "Pinky", "LostSoul", "Imp2", "DoomEternal"]
+    readonly property var characterTypes: ["Thimble", "Thornling", "Nimbus", "Dot", "Truffle", "Glim", "Puffweed", "Thimble Dusk"]
     readonly property var floorModes: ["allow", "partial", "disallow"]
 
     property var manager: null

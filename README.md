@@ -6,7 +6,7 @@ Watch as they fall from the top of the screen, land on your active windows, and 
 
 https://github.com/user-attachments/assets/2a6e47ec-c063-4d65-87ba-e7559144d641
 
-This is an extended fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) that merges the best features of the community forks: more characters, pet interactions, a right-click menu, run and sleep states, an optional Claude pet and an optional Doom Pack. Every contribution is credited in [CREDITS.md](CREDITS.md), and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
+This is an extended fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) that merges the best features of the community forks: more characters, pet interactions, a right-click menu, run and sleep states, an optional Claude pet and an optional Garden Pack. Every contribution is credited in [CREDITS.md](CREDITS.md), and the changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 **Version 2.0.0** · GNOME Shell 45 to 51 · GPL-3.0
 
@@ -17,7 +17,7 @@ This is an extended fork of [ihpled/gnomelets](https://github.com/ihpled/gnomele
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Pet interactions](#pet-interactions)
-- [Doom Pack](#doom-pack-optional-off-by-default)
+- [Garden Pack](#garden-pack-optional-off-by-default)
 - [Claude Agent Pet](#claude-agent-pet-optional-off-by-default)
 - [Adding custom characters](#adding-custom-characters)
 - [Ports](#ports)
@@ -42,12 +42,12 @@ This is an extended fork of [ihpled/gnomelets](https://github.com/ihpled/gnomele
 *   **Pet Interactions**: Characters notice each other: they chase, fight, give gifts, steal and bow. They can be switched off.
 *   **Gore Options** (off by default): *Death by Fall* splats a character that falls from high up, and *Death by Click* makes a click explode it in a burst of particles. Either way it comes back a moment later.
 *   **Claude Agent Pet** (optional): an interactive pet that can react to your Claude session.
-*   **Doom Pack** (optional): the Doom Slayer, Imps and Cacodemons with combat, portals from new windows and cursor reactions.
+*   **Garden Pack** (optional): original night garden characters with playful skirmishes, portals from new windows and cursor reactions.
 *   **Dash to Dock (Ubuntu Dock) & Dash to Panel Support**: Gnomelets can recognize, land on, and explore both Dash to Dock (Ubuntu Dock) and Dash to Panel if they are present on your screen.
 
 ## Characters
 
-Twelve characters ship with the extension, plus the Doom Pack characters and the Claude pet. Tick the ones you want in the settings; with several ticked they spawn evenly.
+Twelve characters ship with the extension, plus the calm companions, the Garden Pack characters and the Claude pet. Tick the ones you want in the settings; with several ticked they spawn evenly.
 
 | Character | Notes | Source |
 | --- | --- | --- |
@@ -56,8 +56,9 @@ Twelve characters ship with the extension, plus the Doom Pack characters and the
 | Black Kitten | | 6MA-606 |
 | Siamese Kitten, Tuxedo Cat | | Peter Atef |
 | Guybrush | Unofficial fan art, no known license for the artwork; see [CREDITS.md](CREDITS.md) | marcomilone |
+| Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps | original, this fork |
 | Claude | Optional pet, not in the list; set *Number of Claude Pets* | raghavburtony-creator |
-| Doom Slayer, Imp, Cacodemon and more | Optional Doom Pack, unofficial fan art | carlosbrito92 |
+| Thimble, Thornling, Nimbus and more | Optional Garden Pack | original art, this fork; engine by carlosbrito92 |
 
 ## Installation
 
@@ -97,6 +98,7 @@ You can customize your experience via the extension settings:
 *   **In Front of Maximized**: Choose whether gnomelets walk in front of your windows or behind them. Use **Partial** or **Disallow** for a "distraction-free" experience: Partial intelligently hides gnomelets only when a maximized (or full-screen) window is focused, while Disallow keeps them hidden behind maximized/full-screen windows.
 *   **In Front of Dock** and **Dock Support**: Explicitly select "Dash to Dock (Ubuntu Dock)", "Dash to Panel", or "None" to optimize interaction, and choose whether gnomelets are drawn in front of or behind the dock.
 *   **Allow Interaction**: Enable or disable dragging gnomelets with your mouse and the right-click menu.
+*   **Smooth Motion (60 / 120 FPS)**: Draw movement at your display's refresh rate (on by default). Speeds stay the same; off moves characters in 20 steps per second.
 *   **Pet Interactions**: Let characters chase, fight, give gifts, steal and bow when they meet (on by default).
 *   **Wrap Around Screen Edges**: Reappear on the opposite side when walking off the screen (on by default).
 *   **Behavior Probabilities**: The chance of walking, running, idling and sleeping, plus the running speed.
@@ -104,7 +106,7 @@ You can customize your experience via the extension settings:
 *   **Show Menu Indicator**: Show or hide the top bar menu.
 *   **Open Images Folder**: Jump straight to the folder where you add your own characters.
 *   **Reset State**: Respawn all characters.
-*   **Doom Pack** and **Claude Agent Pet**: Their own groups, described below.
+*   **Garden Pack** and **Claude Agent Pet**: Their own groups, described below.
 
 ## Pet interactions
 
@@ -118,17 +120,17 @@ When two characters meet, they react. Chases come from [ki11e6](https://github.c
 
 Acts last about 6 seconds, and a character waits about 9 seconds before taking part in another. Characters held still with *Stay Idle* do not take part. The rules are tables at the top of `src/utils.js`, so adding a character to them is one line.
 
-## Doom Pack (optional, off by default)
+## Garden Pack (optional, off by default)
 
-Doom-themed characters from [carlosbrito92/doomelets](https://github.com/carlosbrito92/doomelets): the **Doom Slayer** (a classic and an Eternal version, only one is on screen), **Imp**, **Imp2**, **Cacodemon**, and three harmless companions, **Lost Soul**, **Pinky** and **Daisy**. They are unofficial fan art (see [CREDITS.md](CREDITS.md)). Turn on **Enable Doom Pack** in the preferences, then tick the characters you want in the character list. Each feature has its own switch:
+A night garden cast drawn for this fork: **Thimble**, a hedgehog with a straw hat and a watering can (also in a **Thimble Dusk** color, only one is on screen), the weed sprites **Thornling** and **Puffweed**, **Nimbus**, a grumpy rain cloud, and three harmless friends, **Glim** the firefly, **Truffle** the mole and **Dot** the ladybird. The game engine behind them comes from [carlosbrito92/doomelets](https://github.com/carlosbrito92/doomelets). Turn on **Enable Garden Pack** in the preferences, then tick the characters you want. Each feature has its own switch:
 
-*   **Combat**: the Slayer chases demons, fires a three-pellet shotgun and executes stunned ones with a glory kill. Imps run at the Slayer and throw fireballs, Cacodemons float above and spit bigger ones. Dead demons come back after 5 to 10 seconds. If the Slayer dies it respawns after about a second.
-*   **Portals From New Windows**: opening a window sometimes lets a demon out of a fire portal on top of it. It leaves after about two minutes.
-*   **React To Windows**: Doom characters nearby stop and look when a window opens, closes or minimizes.
-*   **Cursor Reactions**: they notice the pointer and turn to it, stare after a while, the Cacodemon follows it shyly, and the Slayer comes to guard a pointer that stays still for about 30 seconds.
-*   **Pet Companions**: with no demon around, the Slayer stops to pet regular characters that pass by.
+*   **Combat**: Thimble chases the weeds and clouds, and they throw things back. A character that is beaten puffs into petals and comes back a few seconds later.
+*   **Portals From New Windows**: opening a window sometimes lets a weed out of a portal on top of it. It leaves after about two minutes.
+*   **React To Windows**: pack characters nearby stop and look when a window opens, closes or minimizes.
+*   **Cursor Reactions**: they notice the pointer and turn to it, Nimbus follows it shyly, and Thimble comes to guard a pointer that stays still.
+*   **Pet Companions**: with no weeds around, Thimble stops to pet regular characters that pass by.
 
-The Slayer counts toward the number of gnomelets, and there is always exactly one while a Slayer is selected. The sprites are 3D rigs rendered to pixel art; the rigs, render scripts and style guide are in [tools/doom](tools/doom). Run `node --test tests/` to test the behavior logic.
+Thimble counts toward the number of characters, and there is always exactly one while selected. Run `node --test tests/behavior.test.mjs` to test the behavior logic.
 
 ## Claude Agent Pet (optional, off by default)
 
@@ -159,7 +161,7 @@ If you share a character, say where the artwork comes from and under what licens
 
 ## Ports
 
-The [ports](ports) folder has a macOS menu-bar app (from PeterAtger) and a KDE Plasma 6 KWin script for the Doom Pack (from carlosbrito92). They are separate apps copied from other forks and are untested here; see [ports/README.md](ports/README.md).
+The [ports](ports) folder has a macOS menu-bar app (from PeterAtger) and a KDE Plasma 6 KWin script for the Garden Pack (from carlosbrito92). They are separate apps copied from other forks and are untested here; see [ports/README.md](ports/README.md).
 
 ## Development
 
@@ -209,12 +211,12 @@ Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip
 
 *   **The extension does not show up**: restart GNOME Shell (log out and in on Wayland) and check `gnome-extensions info gnomelets@mcast.gnomext.com`. The metadata supports GNOME Shell 45 to 51.
 *   **The settings look old after an update**: restart GNOME Shell; see the note about the version in Development.
-*   **Doom characters or the Claude pet do not appear**: both are off by default. Turn on *Enable Doom Pack* or set *Number of Claude Pets* above 0.
+*   **Garden Pack characters or the Claude pet do not appear**: both are off by default. Turn on *Enable Garden Pack* or set *Number of Claude Pets* above 0.
 *   **Characters do not react to clicks**: turn on *Allow Interaction*.
 
 ## License and credits
 
-GPL-3.0, the same as upstream (see [LICENSE](LICENSE)). This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); the original work remains copyright of its authors, and modifications in this fork are Copyright (C) 2026 frinimini. [CREDITS.md](CREDITS.md) lists the original authors, each merged contribution with a link to the fork it came from, and the notices for third-party artwork: the Doom characters (unofficial fan art of id Software's Doom) and Guybrush (the artwork has no known license). The changes are in [CHANGELOG.md](CHANGELOG.md).
+GPL-3.0, the same as upstream (see [LICENSE](LICENSE)). This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); the original work remains copyright of its authors, and modifications in this fork are Copyright (C) 2026 frinimini. [CREDITS.md](CREDITS.md) lists the original authors, each merged contribution with a link to the fork it came from, and the notice for third-party artwork: Guybrush (the artwork has no known license). The changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 *Created with ❤️ for the GNOME community.*
