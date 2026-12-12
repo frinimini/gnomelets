@@ -1,0 +1,35 @@
+# Changelog
+
+This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the features of the community forks. Each entry names whose work it is; the full list with fork links is in [CREDITS.md](CREDITS.md). The code is GPL-3.0, with the exception of the Guybrush artwork (see CREDITS.md).
+
+## 2.0.0
+
+First release of this fork. It starts from upstream `dbc36b0` (GNOME Shell 45 to 51).
+
+### Added
+
+- **New characters.** Bunny (Amgad Ezzat), Black Kitten (6MA-606), Siamese Kitten and Tuxedo Cat (Peter Atef), and Guybrush (marcomilone's fork; the artwork has no known license, see CREDITS.md).
+- **Cleaned Kitten sprites** without a colour fringe (Peter Atef).
+- **Wrap-around screen edges** with a switch, and balanced character spawning (Peter Atef; the idea of a switch is from 6MA-606).
+- **Right-click menu** with Stay Idle, Respawn and Settings; **run and sleep states** with adjustable walk, run, idle and sleep probabilities and run speed; an **Open Images Folder** button (6MA-606).
+- **Death by High Falls and Death by Click**, with a particle splat effect, both off by default (marcomilone).
+- **Pet interactions:** chase and flee between species (ki11e6), and fight, gift, steal and present acts (arunpravinnn), with one on/off switch. The new cats and Bunny take part.
+- **Claude Agent Pet**, off by default: click, drag, toss, a right-click menu, optional chat through the local `claude` CLI, and mood changes from a state file (raghavburtony-creator).
+- **Doom Pack**, off by default, with a switch for each feature: combat, portals from new windows, window reactions, cursor reactions and pet companions. It adds the Doom Slayer (classic and Eternal), Imp, Imp2, Cacodemon, Lost Soul, Pinky and Daisy, an `animations.json` manifest for any number of frames, the sprite rigs and render scripts in `tools/doom`, and unit tests (carlosbrito92). The Doom characters are unofficial fan art.
+- **Ports** in `ports/`: a macOS menu-bar app (Peter Atef) and a KDE Plasma 6 KWin script (carlosbrito92). They are separate apps and were not built or run here.
+- **Development tooling:** `scripts/dev.sh` runs the extension in a nested GNOME Shell, so Wayland needs no logout; `CREDITS.md`, this changelog and an extended README.
+
+### Changed
+
+- The extension version is now 2000 (name 2.0.0), so GNOME Shell does not replace it with the published upstream release.
+- The metadata points to this fork.
+- Characters can now have frames 0 to 13 (sleep 8 to 9, run 10 to 13) or up to 32 frames, or a manifest with more.
+
+### Fixed
+
+- No more errors when the shell has no monitor yet (a nested shell still starting).
+- A character that wraps around keeps its identity instead of respawning as a random one.
+
+### License
+
+GPL-3.0, the same as upstream. Copyright of the original work stays with its authors; modifications in this fork are Copyright (C) 2026 frinimini.
