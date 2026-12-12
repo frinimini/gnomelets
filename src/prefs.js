@@ -5,6 +5,8 @@ import GLib from 'gi://GLib';
 
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import { DOOM_TYPES, SLAYER_TYPES } from './utils.js';
+
 export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -54,21 +56,33 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
                 // Ensure we have a set for easier lookup
                 let selectedSet = new Set(currentTypes);
 
+                // The two Doom Slayer versions work as a toggle: ticking one unticks the other
+                const checks = {};
                 types.forEach(type => {
                     const row = new Adw.ActionRow({ title: type });
                     const check = new Gtk.CheckButton({
                         active: selectedSet.has(type),
                         valign: Gtk.Align.CENTER,
                     });
+                    checks[type] = check;
+
+                    // Doom Pack characters only show while the Doom Pack is on
+                    if (DOOM_TYPES.includes(type)) {
+                        settings.bind('doom-pack', row, 'visible', Gio.SettingsBindFlags.GET);
+                    }
 
                     check.connect('toggled', () => {
                         let current = new Set(settings.get_strv('gnomelet-type'));
+                        const others = check.active && SLAYER_TYPES.includes(type)
+                            ? SLAYER_TYPES.filter(t => t !== type) : [];
                         if (check.active) {
                             current.add(type);
+                            others.forEach(t => current.delete(t));
                         } else {
                             current.delete(type);
                         }
                         settings.set_strv('gnomelet-type', [...current]);
+                        others.forEach(t => { if (checks[t]?.active) checks[t].active = false; });
                     });
 
                     row.add_suffix(check);
@@ -336,6 +350,41 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
 
         respawnRow.add_suffix(respawnButton);
         actionsGroup.add(respawnRow);
+
+        // Doom Pack Group (from carlosbrito92/doomelets)
+        const doomGroup = new Adw.PreferencesGroup({
+            title: 'Doom Pack',
+            description: 'Optional Doom characters (Doom Slayer, Imp, Cacodemon, Lost Soul, Pinky, Daisy). Off by default. Once on, tick them in the character list above.',
+        });
+        page.add(doomGroup);
+
+        const doomPackRow = new Adw.ActionRow({
+            title: 'Enable Doom Pack',
+            subtitle: 'Adds the Doom characters to the character list',
+        });
+        const doomPackSwitch = new Gtk.Switch({ valign: Gtk.Align.CENTER });
+        settings.bind('doom-pack', doomPackSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+        doomPackRow.add_suffix(doomPackSwitch);
+        doomGroup.add(doomPackRow);
+
+        const addDoomSwitch = (key, title, subtitle) => {
+            const row = new Adw.ActionRow({ title, subtitle });
+            const sw = new Gtk.Switch({ valign: Gtk.Align.CENTER });
+            settings.bind(key, sw, 'active', Gio.SettingsBindFlags.DEFAULT);
+            settings.bind('doom-pack', row, 'sensitive', Gio.SettingsBindFlags.GET);
+            row.add_suffix(sw);
+            doomGroup.add(row);
+        };
+        addDoomSwitch('doom-combat', 'Combat',
+            'The Slayer hunts demons with a shotgun and glory kills; Imps and Cacodemons throw fireballs');
+        addDoomSwitch('doom-portals', 'Portals From New Windows',
+            'Opening a window sometimes lets a demon out of a fire portal on top of it');
+        addDoomSwitch('doom-window-events', 'React To Windows',
+            'Doom characters nearby stop and look when a window opens, closes or minimizes');
+        addDoomSwitch('doom-cursor', 'Cursor Reactions',
+            'Doom characters notice and stare at the pointer, the Cacodemon follows it, the Slayer guards it');
+        addDoomSwitch('doom-pet-critters', 'Pet Companions',
+            'The Slayer stops to pet regular characters that pass by');
 
         // Claude Agent Pet Group (from raghavburtony-creator/gnomelets)
         const claudeGroup = new Adw.PreferencesGroup({

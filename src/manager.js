@@ -9,6 +9,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { Gnomelet } from './gnomelet.js';
 import { ClaudePet } from './claude-pet.js';
 import { ClaudeStateWatcher } from './claude-state-watcher.js';
+import { Imp } from './characters/imp.js';
+import { Cacodemon } from './characters/cacodemon.js';
+import { LostSoul } from './characters/lost-soul.js';
+import { DoomSlayer } from './characters/doom-slayer.js';
+import { Projectile } from './projectile.js';
+import { Portal } from './portal.js';
+import { PointerTracker, PortalGate } from './behavior.js';
 import {
     isWindowMaximized,
     UPDATE_INTERVAL_MS,
@@ -19,10 +26,18 @@ import {
     CHASE_MAX_DURATION_TICKS,
     SOCIAL_RULES,
     SOCIAL_TRIGGER_DISTANCE,
-    CLAUDE_MAX_PETS
+    CLAUDE_MAX_PETS,
+    SLAYER_TYPES,
+    DOOM_TYPES,
+    NOTICE_RANGE,
+    PORTAL_DEMON_TTL
 } from './utils.js';
 
 const CLAUDE_RESOURCE = 'Claude';
+const isSlayer = t => SLAYER_TYPES.includes(t);  // exactly one Slayer (classic or Eternal) while selected
+const DEMONS = ['Imp', 'Imp2', 'Cacodemon'];     // Imp2 is a visual variation of the Imp
+const DEMON_RESPAWN_MIN = 100;                   // ticks (~5 s)
+const DEMON_RESPAWN_MAX = 200;                   // ticks (~10 s)
 const FRAME_COUNT = 32; // 0..13 base convention, 14..31 optional extended frames (Claude pet)
 
 /**
@@ -34,6 +49,12 @@ export const GnomeletManager = GObject.registerClass(
         _init(settings, openPrefs) {
             super._init();
             this._gnomelets = [];
+            this._demonQueue = [];                    // dead demons waiting to come back
+            this._projectiles = [];
+            this._portals = [];                       // fire rings where a demon enters or leaves
+            this._portalGate = new PortalGate();      // new window -> sometimes a demon comes out
+            this._pointerTracker = new PointerTracker();
+            this._pendingTimeouts = new Set();
             this._claudePets = [];
             this._claudeWatcher = null;
             this._claudeLoading = false;
@@ -127,8 +148,14 @@ export const GnomeletManager = GObject.registerClass(
                         });
                     };
 
+                    // animations.json (optional) describes animations with any number of frames
+                    const animations = await this._loadAnimations(typeDir);
+                    const total = animations
+                        ? Math.max(FRAME_COUNT, 1 + Math.max(...Object.values(animations).flatMap(a => a.frames)))
+                        : FRAME_COUNT;
+
                     let promises = [];
-                    for (let i = 0; i < FRAME_COUNT; i++) promises.push(loadFrame(i));
+                    for (let i = 0; i < total; i++) promises.push(loadFrame(i));
 
                     let results = await Promise.all(promises);
                     for (let res of results) {
@@ -144,7 +171,9 @@ export const GnomeletManager = GObject.registerClass(
                         }
                     }
 
-                    if (anySuccess && frameW > 0 && frameH > 0) {
+                    frames.animations = animations; // travels with the frames across type changes
+
+                    if (anySuccess && frameW > 0 && frameH > 0 && this._cancellable) {
                         this._resources[typeName] = { frames, w: frameW, h: frameH };
                     }
                     resolve();
@@ -153,12 +182,38 @@ export const GnomeletManager = GObject.registerClass(
         
         }
 
+        /** Reads the animation manifest of a character folder; null if there is none. */
+        _loadAnimations(typeDir) {
+            return new Promise((resolve) => {
+                typeDir.get_child('animations.json').load_contents_async(this._cancellable, (file, res) => {
+                    try {
+                        const [, contents] = file.load_contents_finish(res);
+                        resolve(JSON.parse(new TextDecoder('utf-8').decode(contents)));
+                    } catch (e) {
+                        if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
+                            console.warn(`animations.json: ${e}`);
+                        resolve(null);
+                    }
+                });
+            });
+        }
+
+        /**
+         * The selected character types. The Doom characters only count while the
+         * "Doom Pack" setting is on.
+         */
+        _selectedTypes() {
+            let types = this._settings.get_strv('gnomelet-type');
+            if (!this._settings.get_boolean('doom-pack'))
+                types = types.filter(t => !DOOM_TYPES.includes(t));
+            return types.length > 0 ? types : ['Santa'];
+        }
+
         /**
          * Loads resources and spawns gnomelets.
          */
         async _loadResourcesAndSpawn(hardReset = false) {
-            let types = this._settings.get_strv('gnomelet-type');
-            if (!types || types.length === 0) types = ['Santa'];
+            let types = this._selectedTypes();
 
             // Load all selected types
             await Promise.all(types.map(t => this._loadType(t)));
@@ -218,6 +273,13 @@ export const GnomeletManager = GObject.registerClass(
                     () => this._updateScale(), this);
             }
 
+            // Window events (Doom Pack): a new window may open a portal; opening, closing
+            // or minimizing makes the characters nearby stop and look
+            global.display.connectObject('window-created', (_d, win) => this._onWindowCreated(win), this);
+            global.window_manager.connectObject(
+                'minimize', (_wm, actor) => this._onWindowGone(actor),
+                'destroy', (_wm, actor) => this._onWindowGone(actor), this);
+
             // Async load: Start loading state asynchronously.
             // The gnomelets will spawn in the callback.
             this._loadStateAsync();
@@ -230,7 +292,7 @@ export const GnomeletManager = GObject.registerClass(
         _onSettingsChanged(settings, key) {
             if (key === 'gnomelet-count') this._updateCount();
             else if (key === 'gnomelet-scale') this._updateScale();
-            else if (key === 'gnomelet-type') {
+            else if (key === 'gnomelet-type' || key === 'doom-pack') {
                 // Trigger async load and reset
                 this._loadResourcesAndSpawn(true);
             } else if (key === 'reset-trigger') {
@@ -263,6 +325,12 @@ export const GnomeletManager = GObject.registerClass(
             if (themeContext) {
                 themeContext.disconnectObject(this);
             }
+
+            global.display.disconnectObject(this);
+            global.window_manager.disconnectObject(this);
+            for (const id of this._pendingTimeouts) GLib.source_remove(id);
+            this._pendingTimeouts.clear();
+            this._destroyPortals();
 
             this._saveState();
             this._stopTimer();
@@ -338,16 +406,16 @@ export const GnomeletManager = GObject.registerClass(
          * Adds or removes characters based on settings count.
          */
         _pickResource(typeName = null) {
-            if (typeName && this._resources[typeName]) {
+            if (typeName && this._resources[typeName] && this._typeAllowed(typeName)) {
                 let res = this._resources[typeName];
                 return { type: typeName, frames: res.frames, w: res.w, h: res.h };
             }
 
-            // Random from selected
-            let selectedTypes = this._settings.get_strv('gnomelet-type');
-            if (!selectedTypes || selectedTypes.length === 0) selectedTypes = ['Santa'];
+            // Random from selected. The Slayer is never picked at random: there is
+            // exactly one, added explicitly.
+            let selectedTypes = this._selectedTypes();
             // Filter those that are actually loaded
-            let valid = selectedTypes.filter(t => this._resources[t]);
+            let valid = selectedTypes.filter(t => !isSlayer(t) && this._resources[t]);
 
             // If none of selected are loaded just return null.
             if (valid.length === 0) return null;
@@ -357,6 +425,22 @@ export const GnomeletManager = GObject.registerClass(
             return { type: t, frames: res.frames, w: res.w, h: res.h };
         }
 
+        /** Doom characters are only allowed while the Doom Pack is on. */
+        _typeAllowed(type) {
+            return !DOOM_TYPES.includes(type) || this._settings.get_boolean('doom-pack');
+        }
+
+        /** Is a Slayer selected (and loaded)? */
+        _wantsSlayer() {
+            return this._slayerType() !== null;
+        }
+
+        /** Which Slayer comes into play: the classic one wins if both are selected. */
+        _slayerType() {
+            const sel = this._selectedTypes();
+            return SLAYER_TYPES.find(t => this._resources[t] && sel.includes(t)) ?? null;
+        }
+
         /**
          * Picks the selected+loaded character that is currently least present
          * on screen (ties broken at random). Spawning each new gnomelet this way
@@ -364,9 +448,8 @@ export const GnomeletManager = GObject.registerClass(
          * you get one of each, and it stays balanced as the count changes.
          */
         _pickBalancedResource() {
-            let selectedTypes = this._settings.get_strv('gnomelet-type');
-            if (!selectedTypes || selectedTypes.length === 0) selectedTypes = ['Santa'];
-            let valid = selectedTypes.filter(t => this._resources[t]);
+            let selectedTypes = this._selectedTypes();
+            let valid = selectedTypes.filter(t => !isSlayer(t) && this._resources[t]);
             if (valid.length === 0) return null;
 
             let counts = {};
@@ -388,20 +471,29 @@ export const GnomeletManager = GObject.registerClass(
         _updateCount() {
             if (this._isPaused) return;
             let count = this._settings.get_int('gnomelet-count');
-            let current = this._gnomelets.length;
+            // Demons waiting to come back also take a slot
+            let current = this._gnomelets.length + this._demonQueue.length;
+
+            // Make sure the single Slayer is there (it takes one of the slots)
+            if (count > 0 && this._wantsSlayer() && !this._gnomelets.some(g => isSlayer(g._typeName))) {
+                this._addCharacter(this._pickResource(this._slayerType()));
+                current++;
+            }
 
             if (count > current) {
                 for (let i = 0; i < (count - current); i++) {
                     let res = this._pickBalancedResource();
                     if (!res) break;
-                    // Bind resource provider
-                    let provider = (t) => this._pickResource(t);
-                    this._gnomelets.push(new Gnomelet(res.type, res.frames, res.w, res.h, this._settings, provider, this._openPrefs));
+                    this._addCharacter(res);
                 }
             } else if (count < current) {
                 for (let i = 0; i < (current - count); i++) {
-                    let p = this._gnomelets.pop();
-                    p.destroy();
+                    if (this._demonQueue.pop()) continue;
+                    // The Slayer is the last to go (only when the count reaches 0)
+                    let idx = this._gnomelets.findLastIndex(g => !isSlayer(g._typeName));
+                    if (idx < 0) idx = this._gnomelets.length - 1;
+                    let [p] = this._gnomelets.splice(idx, 1);
+                    if (p) p.destroy();
                 }
             }
         }
@@ -413,44 +505,198 @@ export const GnomeletManager = GObject.registerClass(
             let count = this._settings.get_int('gnomelet-count');
 
             // Ensure we have at least one resource loaded
-            let res = this._pickResource();
-            if (!res) {
+            if (!this._pickResource() && !this._wantsSlayer()) {
                 this._loadResourcesAndSpawn(false);
                 return;
             }
 
             if (this._gnomelets.length > 0) this._destroyGnomelets();
 
-            let stateToUse = savedState || this._pendingState;
+            let stateToUse = savedState || this._pendingState || [];
             this._pendingState = null;
 
-            // Shared provider reference
-            let provider = (t) => this._pickResource(t);
+            // The single Slayer comes first and takes one of the slots
+            if (count > 0 && this._wantsSlayer()) {
+                const slayerType = this._slayerType();
+                this._addCharacter(this._pickResource(slayerType), stateToUse.find(d => d?.type === slayerType));
+            }
 
-            for (let i = 0; i < count; i++) {
-                // Priority: Saved Type -> balanced pick
-                let specificType = null;
-                if (stateToUse && stateToUse[i] && stateToUse[i].type) {
-                    specificType = stateToUse[i].type;
-                }
+            // Saved states of the others (extra Slayers from older saves are dropped)
+            let others = stateToUse.filter(d => d && !isSlayer(d.type));
 
+            for (let i = 0; this._gnomelets.length < count; i++) {
                 // A saved character keeps its identity; otherwise pick the least
                 // represented type so the population spreads evenly.
-                let instanceRes = specificType ? this._pickResource(specificType) : this._pickBalancedResource();
+                let saved = others[i];
+                let instanceRes = saved?.type ? this._pickResource(saved.type) : this._pickBalancedResource();
 
                 if (!instanceRes) instanceRes = this._pickBalancedResource(); // Fallback if the saved type is no longer available
                 if (!instanceRes) break;
 
-                let p = new Gnomelet(instanceRes.type, instanceRes.frames, instanceRes.w, instanceRes.h, this._settings, provider, this._openPrefs);
-                if (stateToUse && stateToUse[i]) p.deserialize(stateToUse[i]);
-                this._gnomelets.push(p);
+                this._addCharacter(instanceRes, saved);
             }
             console.log(`Gnomelets: ${new Date().toTimeString().slice(0, 8)} spawned ${this._gnomelets.length} gnomelets (monitors: ${Main.layoutManager.monitors.length})`);
         }
 
         _destroyGnomelets() {
+            this._demonQueue = [];
             for (let p of this._gnomelets) p.destroy();
             this._gnomelets = [];
+            this._destroyProjectiles();
+            this._destroyPortals();
+        }
+
+        /** A dead demon comes back after a random wait. */
+        _queueDemon(type) {
+            const ticks = DEMON_RESPAWN_MIN +
+                Math.floor(Math.random() * (DEMON_RESPAWN_MAX - DEMON_RESPAWN_MIN + 1));
+            this._demonQueue.push({ type, ticks });
+        }
+
+        /** Lets demons whose wait is over walk in from a screen edge. */
+        _updateDemonQueue() {
+            this._demonQueue = this._demonQueue.filter(entry => {
+                if (--entry.ticks > 0) return true;
+                const res = this._pickResource(entry.type);
+                if (res) this._addCharacter(res).enterFromEdge(Math.random() < 0.5);
+                return false;
+            });
+        }
+
+        /** Creates a character of the right class and adds it to the list. */
+        _addCharacter(res, saved = null) {
+            // Shared provider reference
+            let provider = (t) => this._pickResource(t);
+            let p = this._createCharacter(res.type, res.frames, res.w, res.h, provider);
+            // Only restore a saved state of the same type (no inheriting another class's hp), and
+            // not one saved while dying (it would come back as a zombie with 0 hp)
+            if (saved && (saved.type === res.type || !DOOM_TYPES.includes(res.type)) &&
+                !(p._maxHp > 0 && saved.hp <= 0))
+                p.deserialize(saved);
+            this._gnomelets.push(p);
+            return p;
+        }
+
+        /** Factory: the Doom characters have their own classes. */
+        _createCharacter(type, frames, w, h, provider) {
+            const args = [type, frames, w, h, this._settings, provider, this._openPrefs];
+            const cbFor = (owner) => (x, y, vx, vy, dmg) => this._spawnProjectile(x, y, vx, vy, owner, dmg);
+            switch (type) {
+                case 'Imp':
+                case 'Imp2':        return new Imp(...args, cbFor('imp'));
+                case 'Cacodemon':   return new Cacodemon(...args, cbFor('caco'));
+                case 'LostSoul':    return new LostSoul(...args, cbFor('caco'));
+                case 'DoomSlayer':
+                case 'DoomEternal': return new DoomSlayer(...args, cbFor('slayer'));
+                default:            return new Gnomelet(...args);
+            }
+        }
+
+        _spawnProjectile(x, y, vx, vy, owner, damage) {
+            this._projectiles.push(new Projectile(x, y, vx, vy, owner, damage));
+        }
+
+        /** Moves the projectiles; the Slayer's hit the demons, everyone else's hit the Slayer. */
+        _updateProjectiles() {
+            if (this._projectiles.length === 0) return;
+            const slayers = this._gnomelets.filter(g => isSlayer(g._typeName));
+            const enemies = this._gnomelets.filter(g => DEMONS.includes(g._typeName));
+            this._projectiles = this._projectiles.filter(p => {
+                p.update(p.owner === 'slayer' ? enemies : slayers);
+                if (!p.alive) { p.destroy(); return false; }
+                return true;
+            });
+        }
+
+        _destroyProjectiles() {
+            for (let p of this._projectiles) p.destroy();
+            this._projectiles = [];
+        }
+
+        // ---------- Window events and portals (Doom Pack) ----------
+
+        _onWindowCreated(win) {
+            if (this._isPaused || !win || !this._settings.get_boolean('doom-pack')) return;
+            let type;
+            try { type = win.get_window_type(); } catch (e) { return; }
+            if (type !== Meta.WindowType.NORMAL) return;
+            // The window rectangle is only valid after the first frame
+            const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                this._pendingTimeouts.delete(id);
+                try { this._onWindowReady(win); } catch (e) { console.error(e); }
+                return GLib.SOURCE_REMOVE;
+            });
+            this._pendingTimeouts.add(id);
+        }
+
+        /** New window ready: everyone looks, and sometimes a demon comes out of a portal on top of it. */
+        _onWindowReady(win) {
+            if (this._isPaused || !win.get_compositor_private()) return;
+            const rect = win.get_frame_rect();
+            if (rect.width < 160 || rect.height < 120) return;
+            this._noticeAround(rect.x + rect.width / 2, rect.y);
+            if (this._settings.get_boolean('doom-portals')) this._portalDemon(rect);
+        }
+
+        /** Drops a (short-lived) demon on top of `rect`, if the gate allows. Returns it or null. */
+        _portalDemon(rect) {
+            // The cap only counts portal demons: the user's normal count never blocks portals
+            const active = this._gnomelets.filter(g => g._ephemeral).length;
+            const selected = this._selectedTypes();
+            const type = this._portalGate.consider(active, n => Boolean(this._resources[n]) && selected.includes(n));
+            if (!type) return null;
+            const res = this._pickResource(type);
+            if (!res) return null;
+            const p = this._addCharacter(res);
+            p._ephemeral = true;                 // does not come back when it dies or leaves
+            p._portalTtl = PORTAL_DEMON_TTL;
+            const at = p.arriveAt(rect);
+            this._portals.push(new Portal(at.x, at.y));
+            return p;
+        }
+
+        /** A window closed or minimized: whoever is near stops and looks there. */
+        _onWindowGone(actor) {
+            if (this._isPaused || !actor || !this._settings.get_boolean('doom-pack')) return;
+            try {
+                const [x, y] = actor.get_position();
+                const [w, h] = actor.get_size();
+                this._noticeAround(x + w / 2, y + h / 2);
+            } catch (e) { /* actor already destroyed */ }
+        }
+
+        _noticeAround(cx, cy) {
+            if (!this._settings.get_boolean('doom-window-events')) return;
+            for (const g of this._gnomelets) {
+                if (!g.actor || !DOOM_TYPES.includes(g._typeName)) continue;
+                const d = Math.hypot(g._x + g._displayW / 2 - cx, g._y + g._displayH / 2 - cy);
+                if (d < NOTICE_RANGE) g.notice(cx, cy);
+            }
+        }
+
+        /** Portal demons leave after a while (through an exit portal). */
+        _updateEphemeral() {
+            for (const g of this._gnomelets) {
+                if (!(g._portalTtl > 0) || g._markedForRemoval) continue;
+                if (--g._portalTtl === 0) {
+                    this._portals.push(new Portal(g._x + g._displayW / 2, g._y + g._displayH / 2));
+                    g._markedForRemoval = true;
+                }
+            }
+        }
+
+        _updatePortals() {
+            if (this._portals.length === 0) return;
+            this._portals = this._portals.filter(p => {
+                p.update();
+                if (!p.alive) { p.destroy(); return false; }
+                return true;
+            });
+        }
+
+        _destroyPortals() {
+            for (const p of this._portals) p.destroy();
+            this._portals = [];
         }
 
         // --- Claude pets (independent of gnomelet-type / gnomelet-count) ---
@@ -831,7 +1077,36 @@ export const GnomeletManager = GObject.registerClass(
 
                 this._checkInteractions();
 
-                for (let p of this._gnomelets) p.update(this._windows, forceBackground, dockContainer);
+                this._updateDemonQueue();
+                this._portalGate.tick();
+                this._updateEphemeral();
+                this._updatePortals();
+
+                // Doom characters react to the pointer (option "Cursor Reactions")
+                const [pointerX, pointerY] = global.get_pointer();
+                const pointerStill = this._pointerTracker.update(pointerX, pointerY);
+                const cursorOn = this._settings.get_boolean('doom-cursor');
+
+                for (let p of this._gnomelets) {
+                    if (DOOM_TYPES.includes(p._typeName)) {
+                        if (cursorOn) p.observePointer(pointerX, pointerY, pointerStill);
+                        else p._pointer = null;
+                    }
+                    p.update(this._windows, forceBackground, dockContainer, this._gnomelets, this._projectiles);
+                }
+                this._updateProjectiles();
+
+                // Remove characters marked for removal (dead demons, portal demons leaving)
+                if (this._gnomelets.some(g => g._markedForRemoval)) {
+                    this._gnomelets = this._gnomelets.filter(g => {
+                        if (g._markedForRemoval) {
+                            if (DEMONS.includes(g._typeName) && !g._ephemeral) this._queueDemon(g._typeName);
+                            g.destroy();
+                            return false;
+                        }
+                        return true;
+                    });
+                }
                 for (let p of this._claudePets) p.update(this._windows, forceBackground, dockContainer);
             } catch (e) {
                 console.error(e);

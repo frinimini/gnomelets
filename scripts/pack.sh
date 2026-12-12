@@ -29,7 +29,12 @@ zip -r "$ZIP_NAME" extension.js \
     utils.js \
     claude-pet.js \
     claude-ui.js \
-    claude-state-watcher.js
+    claude-state-watcher.js \
+    behavior.js \
+    motion.js \
+    portal.js \
+    projectile.js \
+    characters
 
 # Add README.md from root
 echo "📄 Adding README.md..."

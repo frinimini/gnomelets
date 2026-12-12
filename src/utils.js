@@ -20,8 +20,40 @@ export const State = {
     THINKING: 'THINKING',
     HAPPY: 'HAPPY',
     SLEEPING: 'SLEEPING',
-    ERROR: 'ERROR'
+    ERROR: 'ERROR',
+    // Doom pack states (from carlosbrito92/doomelets), only used by the Doom characters
+    FLOATING: 'FLOATING',      // Cacodemon: sine movement without gravity
+    THROWING: 'THROWING',      // Imp: throwing a fireball
+    SHOOTING: 'SHOOTING',      // Doom Slayer and Cacodemon: firing
+    GLORY_KILL: 'GLORY_KILL',  // Doom Slayer: melee execution
+    PETTING: 'PETTING',        // Doom Slayer: petting a regular character
+    STUNNED: 'STUNNED',        // Hit: pause before dying or recovering
+    DYING: 'DYING',            // Death animation
+    SPAWNING: 'SPAWNING'       // Fade-in on entry
 };
+
+// --- Doom pack (from carlosbrito92/doomelets) ---
+// Doom folders in images/ only take part when the "Doom Pack" setting is on.
+export const SLAYER_TYPES = ['DoomSlayer', 'DoomEternal']; // only one is ever on screen
+export const DOOM_TYPES = [...SLAYER_TYPES, 'Imp', 'Imp2', 'Cacodemon', 'LostSoul', 'Pinky', 'Daisy'];
+export const SMOOTH_SNAP_PX = 48;           // jumps bigger than this (px/tick) are not smoothed
+export const CURIOSITY_RANGE = 220;         // px: how far away a character notices the pointer
+export const CURIOSITY_NOTICE_TICKS = 6;    // ticks near the pointer before turning to it (~0.3 s)
+export const CURIOSITY_STARE_TICKS = 60;    // ticks until it stares and plays its special reaction (~3 s)
+export const CACO_FOLLOW_RANGE = 700;       // px: the Cacodemon follows the pointer within this range
+export const CACO_FOLLOW_STOP = 150;        // px: but keeps this horizontal distance (shy)
+export const CACO_FOLLOW_SPEED = 2.4;       // px/tick
+export const CACO_FOLLOW_ACCEL = 0.12;      // px/tick^2: smooth turning
+export const IDLE_VARIANT_MIN_TICKS = 20;   // shorter pauses are combat waits and play no idle variation
+export const NOTICE_RANGE = 700;            // px: who is this near notices a window opening or closing
+export const NOTICE_PAUSE_TICKS = 30;       // ticks standing and looking (~1.5 s)
+export const PORTAL_DEMON_TTL = 2400;       // ticks a portal demon stays (~2 min) before leaving
+export const GUARD_AFTER_TICKS = 600;       // ticks of a still pointer until the Slayer comes to guard it (~30 s)
+export const IMP_WALK_SPEED = 4;            // px/tick
+export const IMP_CHASE_SPEED = 6;           // px/tick
+export const SLAYER_CHASE_SPEED = 7;        // px/tick
+export const FLOAT_AMPLITUDE = 30;          // px: vertical sway of floating characters
+export const FLOAT_FREQUENCY = 0.05;        // rad/tick
 
 export const CLAUDE_MAX_PETS = 5;
 export const CLAUDE_STATE_FILE = '/tmp/gnomelets-claude-state.json';

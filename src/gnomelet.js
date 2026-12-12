@@ -16,8 +16,16 @@ import {
     CHASE_SPEED_MULTIPLIER,
     FLEE_SPEED_MULTIPLIER,
     SOCIAL_DURATION_TICKS,
-    SOCIAL_COOLDOWN_TICKS
+    SOCIAL_COOLDOWN_TICKS,
+    DOOM_TYPES,
+    CURIOSITY_RANGE,
+    CURIOSITY_NOTICE_TICKS,
+    CURIOSITY_STARE_TICKS,
+    IDLE_VARIANT_MIN_TICKS,
+    NOTICE_PAUSE_TICKS
 } from './utils.js';
+import { IdleScheduler, Curiosity, facingToward } from './behavior.js';
+import { placeActor, resetMotion } from './motion.js';
 
 /**
  * Gnomelet Class
@@ -33,6 +41,8 @@ export const Gnomelet = GObject.registerClass(
             this._settings = settings;
             this._resourceProvider = resourceProvider;
             this._openPrefs = openPrefs;
+            // Doom pack characters glide between the 20 Hz ticks; regular ones jump per tick
+            this._smoothMotion = DOOM_TYPES.includes(typeName);
 
             // --- State Initialization ---
             this._state = State.FALLING;
@@ -48,6 +58,34 @@ export const Gnomelet = GObject.registerClass(
             this._isSplatted = false;
             this._godMode = false; // Short immunity after a respawn
             this._skipSplat = true; // The first landing after (re)spawning never splats
+
+            // --- Doom pack: combat (hp 0 = invulnerable, which every regular character is) ---
+            this._hp = 0;
+            this._maxHp = 0;
+            this._isDead = false;
+            this._stunTimer = 0;
+            this._stunDuration = 8;
+            this._deathTimer = 0;
+            this._deathDuration = 25;
+            this._spawnTimer = 0;
+            this._markedForRemoval = false;
+
+            // --- Doom pack: idle variations and pointer curiosity (see behavior.js) ---
+            this._idleVariants = [];        // subclasses: [{ name, weight, cooldown }]; name null = just breathe
+            this._idleSched = null;
+            this._idleSchedFor = null;
+            this._wasIdle = false;
+            this._idleVariant = null;
+            this._idleVariantTicks = 0;
+            this._stareReaction = null;     // animation played when the pointer stares back ('look', 'taunt'...)
+            this._pointer = null;           // { x, y, dist, level, still }
+            this._animName = null;
+            this._animClock = 0;
+            this._curiosity = new Curiosity({
+                range: CURIOSITY_RANGE,
+                noticeTicks: CURIOSITY_NOTICE_TICKS,
+                stareTicks: CURIOSITY_STARE_TICKS,
+            });
 
             // --- Animation State ---
             this._frame = 0; // Current sprite frame index
@@ -94,7 +132,7 @@ export const Gnomelet = GObject.registerClass(
 
             // Set initial layer based on context (Fix for maximized window visibility)
             this._resetLayer();
-            this.actor.set_position(this._x, this._y);
+            this._placeActor(true);
 
             // Context menu on right click (needs the actor to be reactive, i.e. Allow Interaction on)
             this.actor.connect('button-press-event', (actor, event) => {
@@ -222,7 +260,7 @@ export const Gnomelet = GObject.registerClass(
 
             // Adjust Y position so feet stay at the same ground level
             this._y = this._y + oldH - this._displayH;
-            this.actor.set_position(this._x, this._y);
+            this._placeActor(true);
         }
 
         /**
@@ -234,6 +272,26 @@ export const Gnomelet = GObject.registerClass(
             // Re-calculate derived constants
             this._jumpReachX = (WALK_SPEED * 2) * Math.abs(this._jumpVelocity / GRAVITY);
             this._maxJumpHeight = (this._jumpVelocity * this._jumpVelocity) / (2 * GRAVITY);
+        }
+
+        /**
+         * Doom pack: takes damage. hp 0 on the base class means invulnerable.
+         */
+        takeDamage(amount) {
+            if (this._maxHp === 0 || this._isDead) return;
+            this._hp = Math.max(0, this._hp - amount);
+            this._state = State.STUNNED;
+            this._stunTimer = this._stunDuration;
+        }
+
+        /**
+         * Doom pack: called when the death animation ends. By default the character
+         * respawns; Doom subclasses override it to remove the character.
+         */
+        _onDeathComplete() {
+            this._isDead = false;
+            this._hp = this._maxHp;
+            this._respawn();
         }
 
         /**
@@ -413,6 +471,7 @@ export const Gnomelet = GObject.registerClass(
         }
 
         _onDragBegin() {
+            resetMotion(this.actor);
             this._clearInteraction();
             this._state = State.DRAGGING;
             this._vx = 0;
@@ -467,12 +526,13 @@ export const Gnomelet = GObject.registerClass(
             }
             global.window_group.add_child(this.actor);
 
-            this.actor.set_position(this._x, this._y);
+            this._placeActor(true);
 
             return true;
         }
 
         _onDragEnd() {
+            resetMotion(this.actor);
             if (this._dragOverlay) {
                 this._dragOverlay.destroy();
                 this._dragOverlay = null;
@@ -581,7 +641,8 @@ export const Gnomelet = GObject.registerClass(
                 vy: this._vy,
                 state: serializeState,
                 facing: this._savedFacing,
-                idleTimer: this._idleTimer
+                idleTimer: this._idleTimer,
+                hp: this._hp
             };
         }
 
@@ -611,15 +672,16 @@ export const Gnomelet = GObject.registerClass(
             if (data.state !== undefined) this._state = data.state;
             if (data.facing !== undefined) this._savedFacing = data.facing;
             if (data.idleTimer !== undefined) this._idleTimer = data.idleTimer;
+            if (data.hp !== undefined) this._hp = data.hp;
 
-            this.actor.set_position(this._x, this._y);
+            this._placeActor(true);
             this.setFrame(this._frame); // Refresh frame in case type changed
         }
 
         /**
          * Main update loop for the gnomelet.
          */
-        update(windows, forceBackground, dockContainer) {
+        update(windows, forceBackground, dockContainer, allEntities = [], projectiles = []) {
             if (!this.actor) return; // Guard against updates after destruction
             // No monitor yet (e.g. a nested shell still starting, or a display being re-plugged)
             if (!Main.layoutManager.primaryMonitor) return;
@@ -628,6 +690,36 @@ export const Gnomelet = GObject.registerClass(
             if (this._state === State.DRAGGING) {
                 this._updateAnimation();
                 this._onTickAfter();
+                return;
+            }
+
+            // --- Doom pack: combat state guards (never true for regular characters) ---
+            if (this._isDead) {
+                this._deathTimer--;
+                if (this._deathTimer <= 0) this._onDeathComplete();
+                this._updateAnimation();
+                return;
+            }
+
+            if (this._state === State.STUNNED) {
+                this._stunTimer--;
+                if (this._stunTimer <= 0) {
+                    if (this._hp <= 0) {
+                        this._state = State.DYING;
+                        this._deathTimer = this._deathDuration;
+                        this._isDead = true;
+                    } else {
+                        this._pickNewAction();
+                    }
+                }
+                this._updateAnimation();
+                return;
+            }
+
+            if (this._state === State.SPAWNING) {
+                this._spawnTimer--;
+                if (this._spawnTimer <= 0) this._pickNewAction();
+                this._updateAnimation();
                 return;
             }
 
@@ -912,7 +1004,7 @@ export const Gnomelet = GObject.registerClass(
             }
 
             this._updateAnimation();
-            this.actor.set_position(Math.floor(this._x), Math.floor(this._y));
+            this._placeActor();
             this._onTickAfter(); // Subclass hook (no-op for plain gnomelets)
         }
 
@@ -939,6 +1031,169 @@ export const Gnomelet = GObject.registerClass(
          */
         _setFacing(right) {
             this._savedFacing = !!right;
+        }
+
+        /** Places the actor; Doom characters glide between ticks unless `snap`. */
+        _placeActor(snap = false) {
+            if (this._smoothMotion) {
+                placeActor(this.actor, Math.floor(this._x), Math.floor(this._y), snap);
+            } else {
+                this.actor.set_position(Math.floor(this._x), Math.floor(this._y));
+            }
+        }
+
+        /** Doom pack: a boolean Doom option from the settings. */
+        _doomOption(key) {
+            return this._settings.get_boolean(key);
+        }
+
+        /** Manifest animation name for this tick: the state's, or a rolled idle variation. */
+        _animationName() {
+            return this._withIdleVariant(this._stateAnimationName());
+        }
+
+        _scheduler() {
+            if (!this._idleSched || this._idleSchedFor !== this._idleVariants) {
+                this._idleSched = new IdleScheduler(this._idleVariants);
+                this._idleSchedFor = this._idleVariants;
+            }
+            return this._idleSched;
+        }
+
+        /** Plays an idle variation now, if the character has that animation and stands still. */
+        _playIdleVariant(name) {
+            const anim = this._frameImages?.animations?.[name];
+            if (!anim || this._state !== State.IDLE || this._idleVariant) return false;
+            this._idleVariant = name;
+            this._idleVariantTicks = Math.ceil(anim.frames.length * anim.ticks);
+            this._idleTimer = Math.max(this._idleTimer, this._idleVariantTicks + 20);
+            this._wasIdle = true;
+            return true;
+        }
+
+        /**
+         * When it stops, sometimes plays a variation (reload, look around, ...).
+         * Variations only exist if the character's manifest has that animation.
+         */
+        _withIdleVariant(name) {
+            if (this._state !== State.IDLE) {
+                this._wasIdle = false;
+                this._idleVariant = null;
+                return name;
+            }
+            if (!this._wasIdle) {
+                this._wasIdle = true;
+                this._idleVariant = null;
+                // Short pauses are combat waits: they only breathe
+                if (this._idleTimer >= IDLE_VARIANT_MIN_TICKS && this._idleVariants.length) {
+                    const choice = this._scheduler().pick(n => !!this._frameImages?.animations?.[n]);
+                    if (choice) this._playIdleVariant(choice);
+                }
+            }
+            if (this._idleVariant && this._idleVariantTicks-- > 0) return this._idleVariant;
+            this._idleVariant = null;
+            return name;
+        }
+
+        /**
+         * Called by the manager every tick with the pointer position.
+         * Works out the curiosity level and reacts when it changes.
+         */
+        observePointer(px, py, still = 0) {
+            if (!this.actor) return;
+            this._idleSched?.tick();
+            const cx = this._x + this._displayW / 2, cy = this._y + this._displayH / 2;
+            const dist = Math.hypot(px - cx, py - cy);
+            const before = this._curiosity.level;
+            const level = this._curiosity.update(dist);
+            this._pointer = { x: px, y: py, dist, level, still };
+            if (this._state === State.IDLE && level >= 1) {
+                this._savedFacing = facingToward(cx, px, this._savedFacing);
+            }
+            if (level === 2 && before < 2 && this._stareReaction) {
+                this._playIdleVariant(this._stareReaction);
+            }
+        }
+
+        /**
+         * Something happened at (px, py), such as a window opening or closing: stop and look.
+         * Only walking or idle characters react.
+         */
+        notice(px, py) {
+            if (!this.actor || this._isDead) return false;
+            if (this._state !== State.WALKING && this._state !== State.IDLE) return false;
+            const cx = this._x + this._displayW / 2;
+            this._savedFacing = facingToward(cx, px, this._savedFacing);
+            this._state = State.IDLE;
+            this._vx = 0;
+            this._idleTimer = Math.max(this._idleTimer, NOTICE_PAUSE_TICKS);
+            this._wasIdle = false;
+            this._idleVariant = null;
+            this._playIdleVariant(this._stareReaction);
+            return true;
+        }
+
+        /** Fades in. */
+        _fadeIn(ms = 400) {
+            this.actor.opacity = 0;
+            this.actor.save_easing_state();
+            this.actor.set_easing_duration(ms);
+            this.actor.set_easing_mode(Clutter.AnimationMode.EASE_OUT_QUAD);
+            this.actor.opacity = 255;
+            this.actor.restore_easing_state();
+        }
+
+        /**
+         * Arrives by landing on top of a window (portal exit).
+         * Returns the character's centre, where the portal should open.
+         */
+        arriveAt(rect) {
+            this._x = rect.x + Math.random() * Math.max(1, rect.width - this._displayW);
+            this._y = rect.y - this._displayH;
+            this._vx = 0;
+            this._vy = 0;
+            this._state = State.SPAWNING;
+            this._spawnTimer = 8;
+            this._fadeIn();
+            this._placeActor(true);
+            return { x: this._x + this._displayW / 2, y: this._y + this._displayH / 2 };
+        }
+
+        /** Walks in from one edge of the primary monitor. */
+        enterFromEdge(fromLeft) {
+            const monitor = Main.layoutManager.primaryMonitor;
+            this._x = fromLeft
+                ? monitor.x - this._displayW * 0.7
+                : monitor.x + monitor.width - this._displayW * 0.3;
+            this._y = monitor.y + monitor.height - this._displayH;
+            this._vx = (fromLeft ? 1 : -1) * WALK_SPEED;
+            this._vy = 0;
+            this._savedFacing = fromLeft;
+            this._state = State.WALKING;
+            this._placeActor(true);
+        }
+
+        /** Name of the manifest animation for the current state. */
+        _stateAnimationName() {
+            switch (this._state) {
+                case State.CHASING:
+                case State.FLEEING:
+                case State.RUNNING:    return 'run';
+                case State.FLOATING:   return 'float';
+                case State.IDLE:
+                case State.SLEEP:
+                case State.INTERACTING: return 'idle';
+                case State.JUMPING:    return 'jump';
+                case State.FALLING:    return 'fall';
+                case State.THROWING:
+                case State.SHOOTING:   return 'attack';
+                case State.STUNNED:    return 'hurt';
+                case State.DYING:      return 'death';
+                case State.GLORY_KILL: return 'glory';
+                case State.PETTING:    return 'pet';
+                case State.DRAGGING:   return 'held';
+                default:               return 'walk';
+            }
         }
 
         /**
@@ -1095,6 +1350,25 @@ export const Gnomelet = GObject.registerClass(
             if (override !== null && override !== undefined) {
                 this.setFrame(override);
                 return;
+            }
+
+            // With a manifest (animations.json) every animation has its own frames and pace
+            const animations = this._frameImages?.animations;
+            if (animations) {
+                const name = this._animationName();
+                if (name !== this._animName) {
+                    this._animName = name;
+                    this._animClock = 0;
+                } else {
+                    this._animClock++;
+                }
+                const anim = animations[name] ?? animations.walk;
+                if (anim) {
+                    let i = Math.floor(this._animClock / anim.ticks);
+                    i = anim.loop ? i % anim.frames.length : Math.min(i, anim.frames.length - 1);
+                    this.setFrame(anim.frames[i]);
+                    return;
+                }
             }
             let frameIndex = 0;
             switch (this._state) {

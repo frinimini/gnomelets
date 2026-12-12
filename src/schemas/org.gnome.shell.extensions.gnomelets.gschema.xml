@@ -131,6 +131,36 @@
       <summary>Spawn Offset from Top</summary>
       <description>The vertical offset from the top of the screen where gnomelets spawn.</description>
     </key>
+    <key name="doom-pack" type="b">
+      <default>false</default>
+      <summary>Doom Pack</summary>
+      <description>If true, the Doom characters (Doom Slayer, Imp, Cacodemon, Lost Soul, Pinky, Daisy) can be selected and appear. Off by default.</description>
+    </key>
+    <key name="doom-combat" type="b">
+      <default>true</default>
+      <summary>Doom Combat</summary>
+      <description>If true, the Doom Slayer fights Imps and Cacodemons with a shotgun and glory kills, and the demons throw fireballs. If false, the Doom characters only wander.</description>
+    </key>
+    <key name="doom-portals" type="b">
+      <default>true</default>
+      <summary>Portals From New Windows</summary>
+      <description>If true, opening a window sometimes lets a demon out of a fire portal on top of it.</description>
+    </key>
+    <key name="doom-window-events" type="b">
+      <default>true</default>
+      <summary>React To Windows</summary>
+      <description>If true, Doom characters nearby stop and look when a window opens, closes or minimizes.</description>
+    </key>
+    <key name="doom-cursor" type="b">
+      <default>true</default>
+      <summary>Cursor Reactions</summary>
+      <description>If true, Doom characters notice and stare at the pointer, the Cacodemon follows it and the Slayer guards a pointer that stays still for a long time.</description>
+    </key>
+    <key name="doom-pet-critters" type="b">
+      <default>true</default>
+      <summary>Pet Companions</summary>
+      <description>If true, the Doom Slayer stops to pet regular characters that pass by.</description>
+    </key>
     <key name="claude-pet-count" type="i">
       <range min="0" max="5"/>
       <default>0</default>

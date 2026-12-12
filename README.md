@@ -44,6 +44,18 @@ You can customize your experience via the extension settings:
 *   **Jump Power**: Configure the vertical jump strength to make gnomelets hop higher or lower.
 *   **Spawn Offset from Top**: Customize the vertical offset from the top of the screen where gnomelets spawn.
 
+## Doom Pack (optional, off by default)
+
+Doom-themed characters from [carlosbrito92/doomelets](https://github.com/carlosbrito92/doomelets): the **Doom Slayer** (a classic and an Eternal version, only one is on screen), **Imp**, **Imp2**, **Cacodemon**, and three harmless companions, **Lost Soul**, **Pinky** and **Daisy**. They are unofficial fan art (see [CREDITS.md](CREDITS.md)). Turn on **Enable Doom Pack** in the preferences, then tick the characters you want in the character list. Each feature has its own switch:
+
+*   **Combat**: the Slayer chases demons, fires a three-pellet shotgun and executes stunned ones with a glory kill. Imps run at the Slayer and throw fireballs, Cacodemons float above and spit bigger ones. Dead demons come back after 5 to 10 seconds. If the Slayer dies it respawns after about a second.
+*   **Portals From New Windows**: opening a window sometimes lets a demon out of a fire portal on top of it. It leaves after about two minutes.
+*   **React To Windows**: Doom characters nearby stop and look when a window opens, closes or minimizes.
+*   **Cursor Reactions**: they notice the pointer and turn to it, stare after a while, the Cacodemon follows it shyly, and the Slayer comes to guard a pointer that stays still for about 30 seconds.
+*   **Pet Companions**: with no demon around, the Slayer stops to pet regular characters that pass by.
+
+The Slayer counts toward the number of gnomelets, and there is always exactly one while a Slayer is selected. The sprites are 3D rigs rendered to pixel art; the rigs, render scripts and style guide are in [tools/doom](tools/doom). Run `node --test tests/` to test the behavior logic.
+
 ## Claude Agent Pet (optional, off by default)
 
 An interactive pet (folder `images/Claude`) that lives alongside the regular gnomelets and can react to your Claude session. It comes from [raghavburtony-creator/gnomelets](https://github.com/raghavburtony-creator/gnomelets). Set **Number of Claude Pets** (0 to 5) in the preferences to spawn it; the default is 0.
@@ -66,7 +78,8 @@ Want to add your own character? It's easy!
     *   **6.png - 7.png**: (Optional) Dragging animation frames. If missing, frames `1.png` and `3.png` are used.
     *   **8.png - 9.png**: (Optional) Sleeping frames. If missing, the idle frame is used.
     *   **10.png - 13.png**: (Optional) Running frames. If missing, the walking frames are used.
-4.  Reload the extension or restart GNOME Shell. Your new character will appear in the settings dropdown!
+4.  (Optional) Add an `animations.json` manifest to give each animation (`walk`, `run`, `idle`, `jump`, `fall`, `held`, ...) its own list of frames, speed (`ticks` per frame) and `loop` flag, with as many frames as you like. See `src/images/Daisy/animations.json` for an example.
+5.  Reload the extension or restart GNOME Shell. Your new character will appear in the settings dropdown!
 
 ## Installation
 
