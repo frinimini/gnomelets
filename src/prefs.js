@@ -1,6 +1,7 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
+import Gdk from 'gi://Gdk';
 import GLib from 'gi://GLib';
 
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -450,23 +451,42 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         addClaudeSwitch('claude-session-sync', 'Sync With Claude Session',
             'React to state updates written to /tmp/gnomelets-claude-state.json');
 
+        // Colored icon badges: one color per tab, so related rows are easy to spot
+        const css = new Gtk.CssProvider();
+        css.load_from_string(`
+            .gl-badge { padding: 7px; border-radius: 9px; margin: 2px 4px 2px 0; }
+            .gl-chars { color: #e8820e; background: alpha(#e8820e, 0.16); }
+            .gl-display { color: #2f7fe0; background: alpha(#2f7fe0, 0.16); }
+            .gl-behavior { color: #2fa84f; background: alpha(#2fa84f, 0.16); }
+            .gl-packs { color: #9b59d0; background: alpha(#9b59d0, 0.16); }
+            .gl-adv { color: #d6455d; background: alpha(#d6455d, 0.16); }
+        `);
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+        const badge = (icon, category) => {
+            const img = new Gtk.Image({ icon_name: icon });
+            img.add_css_class('gl-badge');
+            img.add_css_class(`gl-${category}`);
+            return img;
+        };
+
         // Icons in front of the main rows
-        charExpander.add_prefix(new Gtk.Image({ icon_name: 'emoji-people-symbolic' }));
-        countRow.add_prefix(new Gtk.Image({ icon_name: 'view-grid-symbolic' }));
-        scaleRow.add_prefix(new Gtk.Image({ icon_name: 'zoom-in-symbolic' }));
-        spawnOffsetRow.add_prefix(new Gtk.Image({ icon_name: 'go-top-symbolic' }));
-        zOrderRow.add_prefix(new Gtk.Image({ icon_name: 'window-maximize-symbolic' }));
-        dockZOrderRow.add_prefix(new Gtk.Image({ icon_name: 'view-sort-descending-symbolic' }));
-        dockSupportRow.add_prefix(new Gtk.Image({ icon_name: 'view-dual-symbolic' }));
-        indicatorRow.add_prefix(new Gtk.Image({ icon_name: 'view-list-symbolic' }));
-        fpsRow.add_prefix(new Gtk.Image({ icon_name: 'speedometer-symbolic' }));
-        jumpRow.add_prefix(new Gtk.Image({ icon_name: 'go-up-symbolic' }));
-        interactionRow.add_prefix(new Gtk.Image({ icon_name: 'input-mouse-symbolic' }));
-        petRow.add_prefix(new Gtk.Image({ icon_name: 'face-smile-symbolic' }));
-        wrapRow.add_prefix(new Gtk.Image({ icon_name: 'object-flip-horizontal-symbolic' }));
-        openFolderRow.add_prefix(new Gtk.Image({ icon_name: 'folder-open-symbolic' }));
-        respawnRow.add_prefix(new Gtk.Image({ icon_name: 'view-refresh-symbolic' }));
-        doomPackRow.add_prefix(new Gtk.Image({ icon_name: 'applications-games-symbolic' }));
-        claudeCountRow.add_prefix(new Gtk.Image({ icon_name: 'avatar-default-symbolic' }));
+        charExpander.add_prefix(badge('emoji-people-symbolic', 'chars'));
+        countRow.add_prefix(badge('view-grid-symbolic', 'chars'));
+        scaleRow.add_prefix(badge('zoom-in-symbolic', 'chars'));
+        spawnOffsetRow.add_prefix(badge('go-top-symbolic', 'display'));
+        zOrderRow.add_prefix(badge('window-maximize-symbolic', 'display'));
+        dockZOrderRow.add_prefix(badge('view-sort-descending-symbolic', 'display'));
+        dockSupportRow.add_prefix(badge('view-dual-symbolic', 'display'));
+        indicatorRow.add_prefix(badge('view-list-symbolic', 'display'));
+        fpsRow.add_prefix(badge('speedometer-symbolic', 'display'));
+        jumpRow.add_prefix(badge('go-up-symbolic', 'behavior'));
+        interactionRow.add_prefix(badge('input-mouse-symbolic', 'behavior'));
+        petRow.add_prefix(badge('face-smile-symbolic', 'behavior'));
+        wrapRow.add_prefix(badge('object-flip-horizontal-symbolic', 'behavior'));
+        openFolderRow.add_prefix(badge('folder-open-symbolic', 'adv'));
+        respawnRow.add_prefix(badge('view-refresh-symbolic', 'adv'));
+        doomPackRow.add_prefix(badge('applications-games-symbolic', 'packs'));
+        claudeCountRow.add_prefix(badge('avatar-default-symbolic', 'packs'));
     }
 }
