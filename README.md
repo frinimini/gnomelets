@@ -66,7 +66,30 @@ On Wayland, GNOME Shell cannot be restarted in place, so testing changes normall
     ```bash
     scripts/dev.sh
     ```
-    This reinstalls the extension to `~/.local/share/gnome-shell/extensions/` and opens a nested shell window. Errors are printed in that terminal. Close the window to stop it; your real session is not affected.
+    This reinstalls the extension to `~/.local/share/gnome-shell/extensions/` and opens a nested shell window. Errors are printed in that terminal. Your real session is not affected.
+4.  Stop it with `Ctrl+C` in that terminal or by closing the window. The script stops the nested shell for you.
+
+Useful commands:
+
+```bash
+# Is a nested shell still running? (only matches the nested one, never your real shell)
+pgrep -af "gnome-shell --devkit"
+
+# Stop a stray nested shell, for example one started by an older copy of dev.sh
+pkill -f "gnome-shell --devkit"
+
+# Show only this extension's messages from the terminal output
+scripts/dev.sh 2>&1 | grep -iE "gnomelets|JS ERROR"
+
+# Check the extension's state in your real session
+gnome-extensions info gnomelets@mcast.gnomext.com
+```
+
+Notes:
+
+- Messages like `Launching DING process` (Desktop Icons NG restarting) and `ibusCandidatePopup.js ... already disposed` come from GNOME Shell and other extensions in the test window, not from Gnomelets.
+- `currentMonitor is null` errors appear only if the nested shell runs with no visible window; run `scripts/dev.sh` from a terminal inside your desktop session.
+- The nested shell uses your real settings, so changes you make in its preferences carry over to your normal session.
 
 Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip` / `scripts/pack.sh` build a zip package in `temp/`.
 
