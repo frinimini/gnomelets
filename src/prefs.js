@@ -220,6 +220,18 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         interactionRow.add_suffix(interactionSwitch);
         group.add(interactionRow);
 
+        // Wrap Around Screen Edges
+        const wrapRow = new Adw.ActionRow({
+            title: 'Wrap Around Screen Edges',
+            subtitle: 'Reappear on the other side when walking off the screen; off keeps them on screen',
+        });
+        const wrapSwitch = new Gtk.Switch({
+            valign: Gtk.Align.CENTER,
+        });
+        settings.bind('wrap-edges', wrapSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+        wrapRow.add_suffix(wrapSwitch);
+        group.add(wrapRow);
+
         // Show Indicator
         const indicatorRow = new Adw.ActionRow({
             title: 'Show Menu Indicator',

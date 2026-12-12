@@ -71,6 +71,11 @@
       <summary>Allow Interaction</summary>
       <description>If true, gnomelets can be dragged with the mouse.</description>
     </key>
+    <key name="wrap-edges" type="b">
+      <default>true</default>
+      <summary>Wrap Around Screen Edges</summary>
+      <description>If true, a gnomelet walking off one side of the screen reappears on the other. If false, it bounces off the screen edges.</description>
+    </key>
     <key name="jump-power" type="i">
       <default>20</default>
       <summary>Jump Power</summary>

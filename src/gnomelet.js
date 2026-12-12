@@ -424,10 +424,11 @@ export const Gnomelet = GObject.registerClass(
             // --- Logic: Reposition if walking off floor ---
             let onFloorLevel = (this._y + this._displayH) >= floorY - 10;
 
-            if (onFloorLevel) {
+            if (onFloorLevel && this._settings.get_boolean('wrap-edges')) {
                 // Walk off one edge and reappear at the other — the desktop
                 // wraps around, so a character keeps its identity instead of
-                // respawning as a new random one.
+                // respawning as a new random one. With wrapping off, the
+                // wall bounce below keeps characters on screen.
                 if (this._x > global.stage.width) {
                     this._x = -this._displayW;
                 } else if (this._x < -this._displayW) {
