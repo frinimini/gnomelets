@@ -16,6 +16,7 @@ Each item was taken from the contributor's own fork. Their commits are kept with
 | Peter Atef | [PeterAtger/gnomelets](https://github.com/PeterAtger/gnomelets) | Siamese Kitten and Tuxedo Cat characters, cleaned Kitten sprites, wrap-around at screen edges, balanced character spawning |
 | ki11e6 | [ki11e6/gnomelets](https://github.com/ki11e6/gnomelets) | Chase and flee between species (the base of our pet interactions) |
 | raghavburtony-creator | [raghavburtony-creator/gnomelets](https://github.com/raghavburtony-creator/gnomelets) | Claude Agent Pet (chat, session-state sync, extended frames and Claude sprites) |
+| arunpravinnn | [arunpravinnn/gnomelets](https://github.com/arunpravinnn/gnomelets) | Social behaviors between characters: fight, gift, steal and present |
 | marcomilone (commits as gromish) | [marcomilone/gnomelets](https://github.com/marcomilone/gnomelets) | Death by high falls, explode on click, and the particle splat effect |
 
 This table grows as more fork features are merged.

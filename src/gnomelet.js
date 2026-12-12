@@ -14,7 +14,9 @@ import {
     isWindowMaximized,
     UPDATE_INTERVAL_MS,
     CHASE_SPEED_MULTIPLIER,
-    FLEE_SPEED_MULTIPLIER
+    FLEE_SPEED_MULTIPLIER,
+    SOCIAL_DURATION_TICKS,
+    SOCIAL_COOLDOWN_TICKS
 } from './utils.js';
 
 /**
@@ -39,7 +41,10 @@ export const Gnomelet = GObject.registerClass(
             this._isFrozen = false; // Forced idle state ("Stay Idle" menu item)
             this._fallStartY = null; // Where the current fall began (null = not falling)
             this._interactionPartner = null; // Chase/flee partner (set by the manager)
-            this._interactionTicks = 0; // How long the current chase has lasted
+            this._interactionTicks = 0; // How long the current chase or social act has lasted
+            this._socialBehaviour = null; // 'fight' | 'gift' | 'steal' | 'present' while INTERACTING
+            this._socialRole = null; // 'initiator' | 'receiver'
+            this._socialCooldown = 0; // Ticks before this character can start another social act
             this._isSplatted = false;
             this._godMode = false; // Short immunity after a respawn
             this._skipSplat = true; // The first landing after (re)spawning never splats
@@ -281,6 +286,7 @@ export const Gnomelet = GObject.registerClass(
          * fallHeight is 0 for a click (particles fly in all directions).
          */
         _splat(fallHeight) {
+            this._clearInteraction();
             this._isSplatted = true;
             this._createSplatEffect(fallHeight);
             this.actor.visible = false;
@@ -296,26 +302,113 @@ export const Gnomelet = GObject.registerClass(
         }
 
         /**
-         * Ends a chase/flee for this character and its partner, returning both
-         * to normal behavior (unless something else already changed their state).
+         * Starts a social act (fight, gift, steal, present) with a partner.
+         */
+        _startSocial(partner, behaviour, role) {
+            this._interactionPartner = partner;
+            this._interactionTicks = 0;
+            this._socialBehaviour = behaviour;
+            this._socialRole = role;
+            this._state = State.INTERACTING;
+            this._vx = 0;
+            this.actor.set_pivot_point(0.5, 1.0); // sway around the feet
+        }
+
+        /**
+         * Leaves a social act: undoes the wobble and starts the cooldown.
+         */
+        _endSocial() {
+            this._socialBehaviour = null;
+            this._socialRole = null;
+            this._socialCooldown = SOCIAL_COOLDOWN_TICKS;
+            this._vx = 0;
+            if (this.actor) {
+                this.actor.rotation_angle_z = 0;
+                this._icon.translation_y = 0;
+            }
+            this._state = State.WALKING;
+            this._pickNewAction();
+        }
+
+        /**
+         * Drives one tick of a social act (from update()).
+         */
+        _tickSocial() {
+            let partner = this._interactionPartner;
+            let t = ++this._interactionTicks;
+            let partnerCX = partner._x + partner._displayW / 2;
+            let myCX = this._x + this._displayW / 2;
+            this._savedFacing = partnerCX > myCX; // face the partner
+            this._vx = 0;
+            let initiator = this._socialRole === 'initiator';
+
+            switch (this._socialBehaviour) {
+                case 'fight':
+                    this._icon.translation_y = Math.abs(Math.sin(t * 0.5)) * -3;
+                    this.actor.rotation_angle_z = Math.sin(t * 0.6) * 8;
+                    this._x += Math.sin(t * 0.8) * 2.5;
+                    break;
+                case 'gift':
+                    this._icon.translation_y = initiator
+                        ? (Math.floor(t / 30) % 2 === 0 ? 0 : 6) // the giver bobs down
+                        : Math.abs(Math.sin(t * 0.25)) * -8;     // the receiver bounces
+                    break;
+                case 'steal':
+                    if (initiator) {
+                        // Creep up on the victim, but do not stand on top of it
+                        if (Math.abs(partnerCX - myCX) > 30)
+                            this._vx = Math.sign(partnerCX - myCX) * WALK_SPEED * 0.5;
+                        this._icon.translation_y = 4;
+                    } else {
+                        this.actor.rotation_angle_z = Math.sin(t * 0.9) * 6;
+                        this._icon.translation_y = Math.sin(t * 0.7) * 2;
+                    }
+                    break;
+                case 'present':
+                    if (initiator) {
+                        this.actor.rotation_angle_z = Math.sin(t * 0.05) * 2;
+                    } else {
+                        let bow = t % 60; // dip down, rise up, pause
+                        if (bow < 20) this._icon.translation_y = (bow / 20) * 8;
+                        else if (bow < 40) this._icon.translation_y = 8 - ((bow - 20) / 20) * 8;
+                        else this._icon.translation_y = 0;
+                    }
+                    break;
+            }
+
+            if (t >= SOCIAL_DURATION_TICKS) this._clearInteraction();
+        }
+
+        /**
+         * Ends a chase, flee or social act for this character and its partner,
+         * returning both to normal behavior (unless something else already
+         * changed their state).
          */
         _clearInteraction() {
             let partner = this._interactionPartner;
             this._interactionPartner = null;
             this._interactionTicks = 0;
 
-            if (partner && partner._interactionPartner === this) {
+            let partnerLinked = partner && partner._interactionPartner === this;
+            if (partnerLinked) {
                 partner._interactionPartner = null;
                 partner._interactionTicks = 0;
-                if (partner._state === State.CHASING || partner._state === State.FLEEING) {
+            }
+
+            if (this._state === State.INTERACTING) {
+                this._endSocial();
+            } else if (this._state === State.CHASING || this._state === State.FLEEING) {
+                this._state = State.WALKING;
+                this._pickNewAction();
+            }
+
+            if (partnerLinked) {
+                if (partner._state === State.INTERACTING) {
+                    partner._endSocial();
+                } else if (partner._state === State.CHASING || partner._state === State.FLEEING) {
                     partner._state = State.WALKING;
                     partner._pickNewAction();
                 }
-            }
-
-            if (this._state === State.CHASING || this._state === State.FLEEING) {
-                this._state = State.WALKING;
-                this._pickNewAction();
             }
         }
 
@@ -476,7 +569,8 @@ export const Gnomelet = GObject.registerClass(
         serialize() {
             // Chase/flee is ephemeral, so save it as walking
             let serializeState = this._state;
-            if (serializeState === State.CHASING || serializeState === State.FLEEING) {
+            if (serializeState === State.CHASING || serializeState === State.FLEEING ||
+                serializeState === State.INTERACTING) {
                 serializeState = State.WALKING;
             }
             return {
@@ -535,6 +629,12 @@ export const Gnomelet = GObject.registerClass(
                 this._updateAnimation();
                 this._onTickAfter();
                 return;
+            }
+
+            // Social act: act it out, creeping toward the partner for a steal
+            if (this._state === State.INTERACTING) {
+                if (this._interactionPartner && this._interactionPartner.actor) this._tickSocial();
+                else this._clearInteraction();
             }
 
             // Chase / flee: head toward or away from the partner
@@ -737,8 +837,9 @@ export const Gnomelet = GObject.registerClass(
                     }
 
                     if (!jumped) {
-                        // Falling off an edge ends any chase
-                        if (this._state === State.CHASING || this._state === State.FLEEING) {
+                        // Falling off an edge ends any chase or social act
+                        if (this._state === State.CHASING || this._state === State.FLEEING ||
+                            this._state === State.INTERACTING) {
                             this._clearInteraction();
                         }
                         this._state = State.FALLING;
@@ -954,6 +1055,7 @@ export const Gnomelet = GObject.registerClass(
          * Drops the character back in from the top, keeping its identity.
          */
         _respawn() {
+            this._clearInteraction();
             this._randomizeStartPos();
             this._vx = 0;
             this._vy = 0;
@@ -1014,6 +1116,27 @@ export const Gnomelet = GObject.registerClass(
                     let pace = this._frameImages[10] ? [10, 11, 12, 13] : [0, 1, 2, 3];
                     let ticksPerFrame = (this._state === State.CHASING) ? 3 : 2;
                     frameIndex = pace[Math.floor(this._animationTimer / ticksPerFrame) % pace.length];
+                    break;
+                }
+                case State.INTERACTING: {
+                    let initiator = this._socialRole === 'initiator';
+                    let slow = Math.floor(this._animationTimer / 15) % 2;
+                    switch (this._socialBehaviour) {
+                        case 'fight':
+                            frameIndex = (Math.floor(this._animationTimer / 5) % 2) === 0 ? 2 : 3;
+                            break;
+                        case 'gift':
+                            frameIndex = initiator ? 4 : [0, 4][slow];
+                            break;
+                        case 'steal':
+                            frameIndex = initiator ? [0, 1][Math.floor(this._animationTimer / 10) % 2] : 4;
+                            break;
+                        case 'present':
+                            frameIndex = initiator ? 4 : [4, 5][Math.floor(this._animationTimer / 20) % 2];
+                            break;
+                        default:
+                            frameIndex = 4;
+                    }
                     break;
                 }
                 case State.IDLE:

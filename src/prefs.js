@@ -223,7 +223,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         // Pet Interactions (chase system by ki11e6/gnomelets)
         const petRow = new Adw.ActionRow({
             title: 'Pet Interactions',
-            subtitle: 'Some characters chase others when they meet',
+            subtitle: 'Characters chase, fight, give gifts and more when they meet',
         });
         const petSwitch = new Gtk.Switch({
             valign: Gtk.Align.CENTER,

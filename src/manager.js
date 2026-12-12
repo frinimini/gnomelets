@@ -17,6 +17,8 @@ import {
     CHASE_TRIGGER_DISTANCE,
     CHASE_END_DISTANCE,
     CHASE_MAX_DURATION_TICKS,
+    SOCIAL_RULES,
+    SOCIAL_TRIGGER_DISTANCE,
     CLAUDE_MAX_PETS
 } from './utils.js';
 
@@ -627,15 +629,21 @@ export const GnomeletManager = GObject.registerClass(
         }
 
         /**
-         * Ends and starts chases between gnomelets (chase rules by ki11e6/gnomelets).
+         * Ends and starts chases and social acts between gnomelets (chase rules by
+         * ki11e6/gnomelets, social acts by arunpravinnn/gnomelets).
          */
         _checkInteractions() {
             // Existing chases may end, even if interactions were just switched off.
             // A pair that is no longer chaser + prey (dragged, frozen from the
             // menu, respawned, ...) is broken up too.
             for (let p of this._gnomelets) {
+                if (p._socialCooldown > 0) p._socialCooldown--;
                 let q = p._interactionPartner;
                 if (!q) continue;
+                if (p._state === State.INTERACTING) {
+                    if (q._state !== State.INTERACTING || q._interactionPartner !== p) p._clearInteraction();
+                    continue;
+                }
                 let pair = null;
                 if (p._state === State.CHASING && q._state === State.FLEEING) pair = [p, q];
                 else if (p._state === State.FLEEING && q._state === State.CHASING) pair = [q, p];
@@ -663,6 +671,29 @@ export const GnomeletManager = GObject.registerClass(
 
                     this._startChase(pursuer, prey);
                     break; // one chase at a time per pursuer
+                }
+            }
+
+            // Social acts (fight, gift, steal, present) between characters that meet
+            let ready = g => available(g) && g._socialCooldown === 0;
+            for (let a of this._gnomelets) {
+                if (!ready(a)) continue;
+                for (let b of this._gnomelets) {
+                    if (b === a || !ready(b)) continue;
+                    let rule = SOCIAL_RULES.find(r => r.initiator === a._typeName && r.receiver === b._typeName);
+                    if (!rule) continue;
+
+                    // Side by side on roughly the same level
+                    let dx = Math.abs((a._x + a._displayW / 2) - (b._x + b._displayW / 2));
+                    if (dx > SOCIAL_TRIGGER_DISTANCE) continue;
+                    if (Math.abs(a._y - b._y) > a._displayH * 1.5) continue;
+
+                    // About 2% per tick, so roughly a 35% chance per second
+                    if (Math.random() > 0.02) continue;
+
+                    a._startSocial(b, rule.behaviour, 'initiator');
+                    b._startSocial(a, rule.behaviour, 'receiver');
+                    break; // one act at a time per character
                 }
             }
         }
