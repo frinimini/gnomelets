@@ -9,7 +9,7 @@ https://github.com/user-attachments/assets/2a6e47ec-c063-4d65-87ba-e7559144d641
 
 ## Features
 
-*   **Custom Characters**: Easily add your own pixel-art characters. Eleven ship with the extension: Santa, Tux, Kitten, Black Kitten, Siamese Kitten, Tuxedo Cat, Puppy, Mouse, Squirrel, Bunny and an optional Claude pet.
+*   **Custom Characters**: Easily add your own pixel-art characters. Twelve ship with the extension: Santa, Tux, Kitten, Black Kitten, Siamese Kitten, Tuxedo Cat, Puppy, Mouse, Squirrel, Bunny, Guybrush (unofficial fan art, see [CREDITS.md](CREDITS.md)) and an optional Claude pet.
 *   **Physics-based Movement**: Gnomelets obey gravity, falling naturally and landing on solid surfaces.
 *   **Window Interaction**: They detect open windows and can walk along their title bars and top edges.
 *   **Pixel-Art Animations**: Smooth idle, walking, jumping, and falling animations.
