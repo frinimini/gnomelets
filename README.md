@@ -9,7 +9,7 @@ https://github.com/user-attachments/assets/2a6e47ec-c063-4d65-87ba-e7559144d641
 
 ## Features
 
-*   **Custom Characters**: Easily add your own pixel-art characters.
+*   **Custom Characters**: Easily add your own pixel-art characters. Eleven ship with the extension: Santa, Tux, Kitten, Black Kitten, Siamese Kitten, Tuxedo Cat, Puppy, Mouse, Squirrel, Bunny and an optional Claude pet.
 *   **Physics-based Movement**: Gnomelets obey gravity, falling naturally and landing on solid surfaces.
 *   **Window Interaction**: They detect open windows and can walk along their title bars and top edges.
 *   **Pixel-Art Animations**: Smooth idle, walking, jumping, and falling animations.
@@ -18,6 +18,12 @@ https://github.com/user-attachments/assets/2a6e47ec-c063-4d65-87ba-e7559144d641
 *   **Smart AI Behavior**: Gnomelets employ intelligent jumping mechanics, detecting edges to perform daring leaps and predicting reachable windows to climb upwards dynamically.
 *   **Top Bar Controls**: A convenient menu in the top bar lets you instantly re-spawn all gnomelets or toggle their visibility on/off without opening settings.
 *   **Interactive Drag & Drop with Momentum**: Pick up gnomelets with your mouse and toss them! They now support physics-based throwing—release them while moving the mouse to fling them across the screen.
+*   **Wrap-Around Edges**: Walk off one side of the screen and reappear on the other, keeping the same character. Turn it off to make them bounce off the walls instead.
+*   **Run and Sleep States**: Besides walking and standing idle, characters sometimes run or fall asleep. You choose how likely each one is.
+*   **Right-Click Menu**: Right-click a gnomelet for *Stay Idle* (freeze it in place), *Respawn* and *Settings*.
+*   **Pet Interactions**: Characters notice each other. Kittens chase Mice, Squirrels and Bunnies, and Puppies chase cats. Cats and Puppies fight, Santa gives gifts, Squirrels steal from Santa, and Tux presents to Mouse, Squirrel and Bunny. They can be switched off.
+*   **Gore Options** (off by default): *Death by Fall* splats a character that falls from high up, and *Death by Click* makes a click explode it in a burst of particles. Either way it comes back a moment later.
+*   **Claude Agent Pet** (optional): an interactive pet that can react to your Claude session. See below.
 *   **Dash to Dock (Ubuntu Dock) & Dash to Panel Support**: Gnomelets can now recognize, land on, and explore both Dash to Dock (Ubuntu Dock) and Dash to Panel if they are present on your screen!
 
 ## Configuration
@@ -29,7 +35,12 @@ You can customize your experience via the extension settings:
 *   **Scale**: Adjust the size of the characters to fit your screen resolution or preference.
 *   **In Front of Maximized**: Choose whether gnomelets walk in front of your windows or behind them. Use **Partial** or **Disallow** for a "distraction-free" experience: Partial intelligently hides gnomelets only when a maximized (or full-screen) window is focused, while Disallow keeps them hidden behind maximized/full-screen windows.
 *   **Dock Support**: Explicitly select "Dash to Dock (Ubuntu Dock)", "Dash to Panel", or "None" to optimize interaction.
-*   **Allows Interaction**: Now you can enable/disable the ability to drag and drop gnomelets with your mouse!
+*   **Allow Interaction**: Enable or disable dragging gnomelets with your mouse and the right-click menu.
+*   **Wrap Around Screen Edges**: Reappear on the opposite side when walking off the screen (on by default).
+*   **Behavior Probabilities**: The chance of walking, running, idling and sleeping, plus the running speed.
+*   **Pet Interactions**: Let characters chase, fight, give gifts, steal and bow when they meet (on by default).
+*   **Death by Fall** and **Death by Click**: The gore options above.
+*   **Open Images Folder**: Jump straight to the folder where you add your own characters.
 *   **Jump Power**: Configure the vertical jump strength to make gnomelets hop higher or lower.
 *   **Spawn Offset from Top**: Customize the vertical offset from the top of the screen where gnomelets spawn.
 
@@ -39,6 +50,7 @@ An interactive pet (folder `images/Claude`) that lives alongside the regular gno
 
 *   **Click**: a happy hop with sparkles and a speech bubble. **Hold and move**: drag and toss it. **Right click**: menu with *Ask Claude...*, *Spawn Claude Pet*, *Dismiss Pet* and *Focus Mode*.
 *   **Enable Claude Chat** (off by default): double-click opens a prompt bubble. The text is run as `claude -p "<text>"` in your home directory, without a shell, with a 120 second timeout and the CLI's own permission model (never `--dangerously-skip-permissions`).
+*   The Claude pet has its own artwork in frames 0 to 31 (typing, thinking, happy, sleeping, sitting and climbing poses). Regular characters only use frames 0 to 13.
 *   **Sync With Claude Session**: any tool (for example a Claude Code hook) can set the pet's mood by writing `{"state":"typing","message":"Running tests..."}` to `/tmp/gnomelets-claude-state.json`. `state` is one of `thinking`, `typing`, `done`, `error`. The file is only read when it is a regular file owned by you, up to 8 KiB, and the message is shown as plain text capped at 200 characters.
 
 ## Adding Custom Characters
@@ -52,11 +64,13 @@ Want to add your own character? It's easy!
     *   **4.png**: Idle frame.
     *   **5.png**: Jumping/Falling frame.
     *   **6.png - 7.png**: (Optional) Dragging animation frames. If missing, frames `1.png` and `3.png` are used.
+    *   **8.png - 9.png**: (Optional) Sleeping frames. If missing, the idle frame is used.
+    *   **10.png - 13.png**: (Optional) Running frames. If missing, the walking frames are used.
 4.  Reload the extension or restart GNOME Shell. Your new character will appear in the settings dropdown!
 
 ## Installation
 
-1.  Download the extension.
+1.  Download the extension from [frinimini/gnomelets](https://github.com/frinimini/gnomelets).
 2.  Install it via `gnome-extensions install` or copy the folder to `~/.local/share/gnome-shell/extensions/`.
 3.  Enable it using the Extensions app or `gnome-extensions enable`.
 4.  Open the settings to choose your favorite Gnomelet!
