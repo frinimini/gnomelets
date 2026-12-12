@@ -53,5 +53,22 @@ Want to add your own character? It's easy!
 3.  Enable it using the Extensions app or `gnome-extensions enable`.
 4.  Open the settings to choose your favorite Gnomelet!
 
+## Development
+
+On Wayland, GNOME Shell cannot be restarted in place, so testing changes normally means logging out and back in. Instead, run the extension in a nested GNOME Shell window:
+
+1.  Install the nested-shell tooling once (GNOME Shell 49+; the package name is for Ubuntu/Debian):
+    ```bash
+    sudo apt install mutter-dev-bin
+    ```
+2.  Enable the extension once in your normal session (`gnome-extensions enable gnomelets@mcast.gnomext.com`). The nested shell reads the same settings.
+3.  After each code change, run:
+    ```bash
+    scripts/dev.sh
+    ```
+    This reinstalls the extension to `~/.local/share/gnome-shell/extensions/` and opens a nested shell window. Errors are printed in that terminal. Close the window to stop it; your real session is not affected.
+
+Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip` / `scripts/pack.sh` build a zip package in `temp/`.
+
 ---
 *Created with ❤️ for the GNOME community.*
