@@ -1,0 +1,18 @@
+# Credits and license
+
+This project is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) and is licensed under the **GNU General Public License v3.0** (see [LICENSE](LICENSE)).
+
+- **Original work:** ihpled/gnomelets. Copyright remains with its authors (commits by `mauro` and `ihpled`).
+- **Modifications in this fork:** Copyright (C) 2026 frinimini. Changes are recorded in the git history, which keeps every contributor's original authorship.
+
+## Contributions merged from other forks
+
+Each item was taken from the contributor's own fork. Their commits are kept with their names.
+
+| Contributor | Fork | What was merged |
+| --- | --- | --- |
+| Amgad Ezzat | [Amgadezzat-andro/gnomelets](https://github.com/Amgadezzat-andro/gnomelets) | Bunny character |
+| 6MA-606 | [6MA-606/gnomelets](https://github.com/6MA-606/gnomelets) | Black Kitten character |
+| Peter Atef | [PeterAtger/gnomelets](https://github.com/PeterAtger/gnomelets) | Siamese Kitten and Tuxedo Cat characters |
+
+This table grows as more fork features are merged.

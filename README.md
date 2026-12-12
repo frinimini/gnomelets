@@ -70,5 +70,9 @@ On Wayland, GNOME Shell cannot be restarted in place, so testing changes normall
 
 Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip` / `scripts/pack.sh` build a zip package in `temp/`.
 
+## License and credits
+
+GPL-3.0. This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); see [CREDITS.md](CREDITS.md) for the original authors and merged contributions.
+
 ---
 *Created with ❤️ for the GNOME community.*
