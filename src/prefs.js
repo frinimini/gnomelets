@@ -11,16 +11,33 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
 
-        const page = new Adw.PreferencesPage();
-        const group = new Adw.PreferencesGroup();
-        page.add(group);
+        // One tab per topic; each page shows an icon next to its title in the header bar
+        const makePage = (title, icon) => {
+            const tab = new Adw.PreferencesPage({ title, icon_name: icon });
+            window.add(tab);
+            return tab;
+        };
+        const pageChars = makePage('Characters', 'emoji-people-symbolic');
+        const pageDisplay = makePage('Display', 'video-display-symbolic');
+        const pageBehavior = makePage('Behavior', 'input-gaming-symbolic');
+        const pagePacks = makePage('Packs', 'applications-games-symbolic');
+        const pageAdvanced = makePage('Advanced', 'emblem-system-symbolic');
+        window.set_default_size(960, 760);
+        window.set_search_enabled(true);
+
+        const groupChars = new Adw.PreferencesGroup({ title: 'Characters', description: 'Who lives on your desktop' });
+        const groupDisplay = new Adw.PreferencesGroup({ title: 'Window and Display', description: 'Where gnomelets appear and how smoothly they move' });
+        const groupBehavior = new Adw.PreferencesGroup({ title: 'Behavior', description: 'How gnomelets act and react' });
+        pageChars.add(groupChars);
+        pageDisplay.add(groupDisplay);
+        pageBehavior.add(groupBehavior);
 
         // Gnomelet Character Group
         const charExpander = new Adw.ExpanderRow({
             title: 'Gnomelet Characters',
             subtitle: 'Select which gnomelets to display',
         });
-        group.add(charExpander);
+        groupChars.add(charExpander);
 
         // Dynamic listing of gnomelet types
         const file = Gio.File.new_for_uri(import.meta.url);
@@ -103,7 +120,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('gnomelet-count', countSpin, 'value', Gio.SettingsBindFlags.DEFAULT);
         countRow.add_suffix(countSpin);
-        group.add(countRow);
+        groupChars.add(countRow);
 
         // Gnomelet Scale Row
         const scaleRow = new Adw.ActionRow({ title: 'Gnomelet Size (px)' });
@@ -117,7 +134,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('gnomelet-scale', scaleSpin, 'value', Gio.SettingsBindFlags.DEFAULT);
         scaleRow.add_suffix(scaleSpin);
-        group.add(scaleRow);
+        groupChars.add(scaleRow);
 
         // Jump Power Row
         const jumpRow = new Adw.ActionRow({ title: 'Jump Power' });
@@ -131,7 +148,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('jump-power', jumpSpin, 'value', Gio.SettingsBindFlags.DEFAULT);
         jumpRow.add_suffix(jumpSpin);
-        group.add(jumpRow);
+        groupBehavior.add(jumpRow);
 
         // Spawn offset from top
         const spawnOffsetRow = new Adw.ActionRow({ title: 'Spawn Offset from Top' });
@@ -142,7 +159,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('spawn-offset', spawnOffsetSpin, 'value', Gio.SettingsBindFlags.DEFAULT);
         spawnOffsetRow.add_suffix(spawnOffsetSpin);
-        group.add(spawnOffsetRow);
+        groupDisplay.add(spawnOffsetRow);
 
         // In Front of Maximized (mapped to floor-z-order)
         const zOrderRow = new Adw.ComboRow({
@@ -176,7 +193,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
             }
         });
 
-        group.add(zOrderRow);
+        groupDisplay.add(zOrderRow);
 
         // In Front of Dock (mapped to dock-z-order)
         const dockZOrderRow = new Adw.ActionRow({
@@ -188,7 +205,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('dock-z-order', dockZOrderSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
         dockZOrderRow.add_suffix(dockZOrderSwitch);
-        group.add(dockZOrderRow);
+        groupDisplay.add(dockZOrderRow);
 
         // Dock Support
         const dockSupportRow = new Adw.ComboRow({
@@ -220,7 +237,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
             }
         });
 
-        group.add(dockSupportRow);
+        groupDisplay.add(dockSupportRow);
 
         // Allow Interaction
         const interactionRow = new Adw.ActionRow({
@@ -232,7 +249,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('allow-interaction', interactionSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
         interactionRow.add_suffix(interactionSwitch);
-        group.add(interactionRow);
+        groupBehavior.add(interactionRow);
 
         // Motion frame rate
         const fpsValues = [30, 60, 120];
@@ -245,7 +262,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         fpsRow.connect('notify::selected', () => {
             settings.set_int('motion-fps', fpsValues[fpsRow.get_selected()]);
         });
-        group.add(fpsRow);
+        groupDisplay.add(fpsRow);
 
         // Pet Interactions (chase system by ki11e6/gnomelets)
         const petRow = new Adw.ActionRow({
@@ -257,7 +274,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('pet-interactions', petSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
         petRow.add_suffix(petSwitch);
-        group.add(petRow);
+        groupBehavior.add(petRow);
 
         // Wrap Around Screen Edges
         const wrapRow = new Adw.ActionRow({
@@ -269,14 +286,14 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('wrap-edges', wrapSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
         wrapRow.add_suffix(wrapSwitch);
-        group.add(wrapRow);
+        groupBehavior.add(wrapRow);
 
         // Behavior probabilities (idea and layout from 6MA-606/gnomelets)
         const probGroup = new Adw.PreferencesGroup({
             title: 'Behavior Probabilities',
             description: 'Relative chance of each action when a gnomelet picks what to do next.',
         });
-        page.add(probGroup);
+        pageBehavior.add(probGroup);
 
         const addProbRow = (title, key, lower = 0, upper = 100) => {
             const row = new Adw.ActionRow({ title });
@@ -309,11 +326,11 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         });
         settings.bind('show-indicator', indicatorSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
         indicatorRow.add_suffix(indicatorSwitch);
-        group.add(indicatorRow);
+        groupDisplay.add(indicatorRow);
 
         // Gore Group (death options by marcomilone/gnomelets)
         const goreGroup = new Adw.PreferencesGroup({ title: 'Gore' });
-        page.add(goreGroup);
+        pageAdvanced.add(goreGroup);
 
         const addGoreSwitch = (title, subtitle, key) => {
             const row = new Adw.ActionRow({ title, subtitle });
@@ -327,7 +344,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
 
         // Actions Group
         const actionsGroup = new Adw.PreferencesGroup({ title: 'Actions' });
-        page.add(actionsGroup);
+        pageAdvanced.add(actionsGroup);
 
         const openFolderRow = new Adw.ActionRow({
             title: 'Open Images Folder',
@@ -369,7 +386,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
             title: 'Garden Pack',
             description: 'Optional night garden characters (Thimble, Thornling, Puffweed, Nimbus, Glim, Truffle, Dot). Off by default. Once on, tick them in the character list above.',
         });
-        page.add(doomGroup);
+        pagePacks.add(doomGroup);
 
         const doomPackRow = new Adw.ActionRow({
             title: 'Enable Garden Pack',
@@ -404,7 +421,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
             title: 'Claude Agent Pet',
             description: 'An optional interactive pet that reacts to your Claude session. Off by default.',
         });
-        page.add(claudeGroup);
+        pagePacks.add(claudeGroup);
 
         const claudeCountRow = new Adw.ActionRow({
             title: 'Number of Claude Pets',
@@ -433,6 +450,23 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         addClaudeSwitch('claude-session-sync', 'Sync With Claude Session',
             'React to state updates written to /tmp/gnomelets-claude-state.json');
 
-        window.add(page);
+        // Icons in front of the main rows
+        charExpander.add_prefix(new Gtk.Image({ icon_name: 'emoji-people-symbolic' }));
+        countRow.add_prefix(new Gtk.Image({ icon_name: 'view-grid-symbolic' }));
+        scaleRow.add_prefix(new Gtk.Image({ icon_name: 'zoom-in-symbolic' }));
+        spawnOffsetRow.add_prefix(new Gtk.Image({ icon_name: 'go-top-symbolic' }));
+        zOrderRow.add_prefix(new Gtk.Image({ icon_name: 'window-maximize-symbolic' }));
+        dockZOrderRow.add_prefix(new Gtk.Image({ icon_name: 'view-sort-descending-symbolic' }));
+        dockSupportRow.add_prefix(new Gtk.Image({ icon_name: 'view-dual-symbolic' }));
+        indicatorRow.add_prefix(new Gtk.Image({ icon_name: 'view-list-symbolic' }));
+        fpsRow.add_prefix(new Gtk.Image({ icon_name: 'speedometer-symbolic' }));
+        jumpRow.add_prefix(new Gtk.Image({ icon_name: 'go-up-symbolic' }));
+        interactionRow.add_prefix(new Gtk.Image({ icon_name: 'input-mouse-symbolic' }));
+        petRow.add_prefix(new Gtk.Image({ icon_name: 'face-smile-symbolic' }));
+        wrapRow.add_prefix(new Gtk.Image({ icon_name: 'object-flip-horizontal-symbolic' }));
+        openFolderRow.add_prefix(new Gtk.Image({ icon_name: 'folder-open-symbolic' }));
+        respawnRow.add_prefix(new Gtk.Image({ icon_name: 'view-refresh-symbolic' }));
+        doomPackRow.add_prefix(new Gtk.Image({ icon_name: 'applications-games-symbolic' }));
+        claudeCountRow.add_prefix(new Gtk.Image({ icon_name: 'avatar-default-symbolic' }));
     }
 }
