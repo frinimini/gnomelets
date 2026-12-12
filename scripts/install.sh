@@ -44,7 +44,10 @@ else
 
     # 3. Copy files
     echo "📦 Copying files to $INSTALL_DIR..."
-    cp -r $FILES_TO_INSTALL "$INSTALL_DIR"
+    # The running GNOME Shell keeps the installed gschemas.compiled mapped in memory.
+    # Writing over it in place makes the shell read garbage and abort, which logs you
+    # out. Removing each old file first leaves the shell's copy intact.
+    cp -r --remove-destination $FILES_TO_INSTALL "$INSTALL_DIR"
 
     # 4. Success message
     echo "✅ Installation complete!"
