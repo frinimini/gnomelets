@@ -56,6 +56,10 @@ Doom-themed characters from [carlosbrito92/doomelets](https://github.com/carlosb
 
 The Slayer counts toward the number of gnomelets, and there is always exactly one while a Slayer is selected. The sprites are 3D rigs rendered to pixel art; the rigs, render scripts and style guide are in [tools/doom](tools/doom). Run `node --test tests/` to test the behavior logic.
 
+## Ports
+
+The [ports](ports) folder has a macOS menu-bar app (from PeterAtger) and a KDE Plasma 6 KWin script for the Doom Pack (from carlosbrito92). They are separate apps copied from other forks and are untested here.
+
 ## Claude Agent Pet (optional, off by default)
 
 An interactive pet (folder `images/Claude`) that lives alongside the regular gnomelets and can react to your Claude session. It comes from [raghavburtony-creator/gnomelets](https://github.com/raghavburtony-creator/gnomelets). Set **Number of Claude Pets** (0 to 5) in the preferences to spawn it; the default is 0.
