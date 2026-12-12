@@ -60,6 +60,12 @@ Twelve characters ship with the extension, plus the calm companions, the Garden 
 | Claude | Optional pet, not in the list; set *Number of Claude Pets* | raghavburtony-creator |
 | Thimble, Thornling, Nimbus and more | Optional Garden Pack | original art, this fork; engine by carlosbrito92 |
 
+![All characters](docs/characters.png)
+
+The calm companions and the Garden Pack walking (the images are made from the extension's own art; Guybrush is left out because its artwork has no known license):
+
+![Walk cycles](docs/walk.gif)
+
 ## Installation
 
 ### From a release package
