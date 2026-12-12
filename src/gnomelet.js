@@ -1180,8 +1180,8 @@ export const Gnomelet = GObject.registerClass(
                 case State.FLEEING:
                 case State.RUNNING:    return 'run';
                 case State.FLOATING:   return 'float';
+                case State.SLEEP:      return this._frameImages?.animations?.sleep ? 'sleep' : 'idle';
                 case State.IDLE:
-                case State.SLEEP:
                 case State.INTERACTING: return 'idle';
                 case State.JUMPING:    return 'jump';
                 case State.FALLING:    return 'fall';

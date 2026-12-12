@@ -33,3 +33,8 @@ The Guybrush character (`src/images/Guybrush`) comes from marcomilone's fork. Gu
 - **License:** the GPL-3.0 covers this project's code and the contributions of its authors. It does not give anyone rights to the Guybrush artwork, and no separate license for it is known.
 - **Status:** unofficial and not affiliated with or endorsed by Lucasfilm or Disney. It is not selected by default.
 - **Removal:** if the rights holder or anyone else asks, delete the `src/images/Guybrush` folder; nothing else depends on it.
+
+## Calm companions: Mochi, Sprout and Pebble
+
+`src/images/Mochi`, `Sprout` and `Pebble` are original characters designed for this fork by frinimini with Claude. They are not based on existing characters and are shared under the project's GPL-3.0.
+

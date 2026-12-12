@@ -56,6 +56,7 @@ Twelve characters ship with the extension, plus the Doom Pack characters and the
 | Black Kitten | | 6MA-606 |
 | Siamese Kitten, Tuxedo Cat | | Peter Atef |
 | Guybrush | Unofficial fan art, no known license for the artwork; see [CREDITS.md](CREDITS.md) | marcomilone |
+| Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps | original, this fork |
 | Claude | Optional pet, not in the list; set *Number of Claude Pets* | raghavburtony-creator |
 | Doom Slayer, Imp, Cacodemon and more | Optional Doom Pack, unofficial fan art | carlosbrito92 |
 
