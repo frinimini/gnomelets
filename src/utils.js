@@ -9,8 +9,24 @@ export const State = {
     IDLE: 'IDLE',
     JUMPING: 'JUMPING',
     DRAGGING: 'DRAGGING',
-    SLEEP: 'SLEEP'
+    SLEEP: 'SLEEP',
+    CHASING: 'CHASING',
+    FLEEING: 'FLEEING'
 };
+
+// Chase interactions (from ki11e6/gnomelets): which species chase which.
+// Keys and values are character folder names.
+export const CHASE_MATRIX = {
+    'Kitten': ['Mouse', 'Squirrel'],
+    'Puppy': ['Kitten', 'Squirrel'],
+    'Squirrel': ['Mouse']
+};
+
+export const CHASE_SPEED_MULTIPLIER = 1.5;   // chaser speed relative to walking
+export const FLEE_SPEED_MULTIPLIER = 2.0;    // prey speed relative to walking
+export const CHASE_TRIGGER_DISTANCE = 150;   // px between centres to possibly start a chase
+export const CHASE_END_DISTANCE = 400;       // px between centres at which a chase is given up
+export const CHASE_MAX_DURATION_TICKS = 100; // 5 seconds at 20 ticks per second
 
 /**
  * Utility to check if a window is maximized or full-screen

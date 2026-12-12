@@ -7,7 +7,15 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import { Gnomelet } from './gnomelet.js';
-import { isWindowMaximized, UPDATE_INTERVAL_MS } from './utils.js';
+import {
+    isWindowMaximized,
+    UPDATE_INTERVAL_MS,
+    State,
+    CHASE_MATRIX,
+    CHASE_TRIGGER_DISTANCE,
+    CHASE_END_DISTANCE,
+    CHASE_MAX_DURATION_TICKS
+} from './utils.js';
 
 /**
  * GnomeletManager Class
@@ -489,6 +497,76 @@ export const GnomeletManager = GObject.registerClass(
         }
 
         /**
+         * Distance between the centres of two gnomelets.
+         */
+        _getDistance(g1, g2) {
+            let dx = (g2._x + g2._displayW / 2) - (g1._x + g1._displayW / 2);
+            let dy = (g2._y + g2._displayH / 2) - (g1._y + g1._displayH / 2);
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        /**
+         * A chase ends when either side stopped chasing/fleeing (dragged, fell,
+         * menu), they got too far apart, or it lasted long enough.
+         */
+        _shouldEndChase(pursuer, prey) {
+            if (pursuer._state !== State.CHASING || prey._state !== State.FLEEING) return true;
+            if (this._getDistance(pursuer, prey) > CHASE_END_DISTANCE) return true;
+            return pursuer._interactionTicks >= CHASE_MAX_DURATION_TICKS;
+        }
+
+        _startChase(pursuer, prey) {
+            pursuer._state = State.CHASING;
+            pursuer._interactionPartner = prey;
+            pursuer._interactionTicks = 0;
+
+            prey._state = State.FLEEING;
+            prey._interactionPartner = pursuer;
+            prey._interactionTicks = 0;
+        }
+
+        /**
+         * Ends and starts chases between gnomelets (chase rules by ki11e6/gnomelets).
+         */
+        _checkInteractions() {
+            // Existing chases may end, even if interactions were just switched off.
+            // A pair that is no longer chaser + prey (dragged, frozen from the
+            // menu, respawned, ...) is broken up too.
+            for (let p of this._gnomelets) {
+                let q = p._interactionPartner;
+                if (!q) continue;
+                let pair = null;
+                if (p._state === State.CHASING && q._state === State.FLEEING) pair = [p, q];
+                else if (p._state === State.FLEEING && q._state === State.CHASING) pair = [q, p];
+                if (!pair || this._shouldEndChase(pair[0], pair[1])) p._clearInteraction();
+            }
+
+            if (!this._settings.get_boolean('pet-interactions')) return;
+
+            // Only characters on the ground, not held still by the menu, take part
+            let available = g => !g._interactionPartner && !g._isFrozen &&
+                (g._state === State.WALKING || g._state === State.RUNNING || g._state === State.IDLE);
+
+            for (let pursuer of this._gnomelets) {
+                if (!available(pursuer)) continue;
+                let preyTypes = CHASE_MATRIX[pursuer._typeName];
+                if (!preyTypes) continue;
+
+                for (let prey of this._gnomelets) {
+                    if (prey === pursuer || !available(prey)) continue;
+                    if (!preyTypes.includes(prey._typeName)) continue;
+                    if (this._getDistance(pursuer, prey) > CHASE_TRIGGER_DISTANCE) continue;
+
+                    // About 1% per tick, so roughly a 20% chance per second
+                    if (Math.random() > 0.01) continue;
+
+                    this._startChase(pursuer, prey);
+                    break; // one chase at a time per pursuer
+                }
+            }
+        }
+
+        /**
          * Tick function executed every loop to gather windows and update character states.
          */
         _tick() {
@@ -618,6 +696,8 @@ export const GnomeletManager = GObject.registerClass(
                 if (dockWindows.length > 0) {
                     this._windows.push(...dockWindows);
                 }
+
+                this._checkInteractions();
 
                 for (let p of this._gnomelets) p.update(this._windows, forceBackground, dockContainer);
             } catch (e) {

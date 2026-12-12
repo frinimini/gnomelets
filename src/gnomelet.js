@@ -12,7 +12,9 @@ import {
     GRAVITY,
     WALK_SPEED,
     isWindowMaximized,
-    UPDATE_INTERVAL_MS
+    UPDATE_INTERVAL_MS,
+    CHASE_SPEED_MULTIPLIER,
+    FLEE_SPEED_MULTIPLIER
 } from './utils.js';
 
 /**
@@ -36,6 +38,8 @@ export const Gnomelet = GObject.registerClass(
             this._vy = 0; // Velocity Y
             this._isFrozen = false; // Forced idle state ("Stay Idle" menu item)
             this._fallStartY = null; // Where the current fall began (null = not falling)
+            this._interactionPartner = null; // Chase/flee partner (set by the manager)
+            this._interactionTicks = 0; // How long the current chase has lasted
             this._isSplatted = false;
             this._godMode = false; // Short immunity after a respawn
             this._skipSplat = true; // The first landing after (re)spawning never splats
@@ -291,7 +295,32 @@ export const Gnomelet = GObject.registerClass(
             });
         }
 
+        /**
+         * Ends a chase/flee for this character and its partner, returning both
+         * to normal behavior (unless something else already changed their state).
+         */
+        _clearInteraction() {
+            let partner = this._interactionPartner;
+            this._interactionPartner = null;
+            this._interactionTicks = 0;
+
+            if (partner && partner._interactionPartner === this) {
+                partner._interactionPartner = null;
+                partner._interactionTicks = 0;
+                if (partner._state === State.CHASING || partner._state === State.FLEEING) {
+                    partner._state = State.WALKING;
+                    partner._pickNewAction();
+                }
+            }
+
+            if (this._state === State.CHASING || this._state === State.FLEEING) {
+                this._state = State.WALKING;
+                this._pickNewAction();
+            }
+        }
+
         _onDragBegin() {
+            this._clearInteraction();
             this._state = State.DRAGGING;
             this._vx = 0;
             this._vy = 0;
@@ -445,13 +474,18 @@ export const Gnomelet = GObject.registerClass(
          * Serializes the state for persistence
          */
         serialize() {
+            // Chase/flee is ephemeral, so save it as walking
+            let serializeState = this._state;
+            if (serializeState === State.CHASING || serializeState === State.FLEEING) {
+                serializeState = State.WALKING;
+            }
             return {
                 type: this._typeName,
                 x: this._x,
                 y: this._y,
                 vx: this._vx,
                 vy: this._vy,
-                state: this._state,
+                state: serializeState,
                 facing: this._savedFacing,
                 idleTimer: this._idleTimer
             };
@@ -498,6 +532,18 @@ export const Gnomelet = GObject.registerClass(
             if (this._state === State.DRAGGING) {
                 this._updateAnimation();
                 return;
+            }
+
+            // Chase / flee: head toward or away from the partner
+            if ((this._state === State.CHASING || this._state === State.FLEEING) && this._interactionPartner) {
+                this._interactionTicks++;
+                let partner = this._interactionPartner;
+                let dx = (partner._x + partner._displayW / 2) - (this._x + this._displayW / 2);
+                if (this._state === State.CHASING) {
+                    this._vx = (dx > 0 ? 1 : -1) * WALK_SPEED * CHASE_SPEED_MULTIPLIER;
+                } else {
+                    this._vx = (dx > 0 ? -1 : 1) * WALK_SPEED * FLEE_SPEED_MULTIPLIER;
+                }
             }
 
             // Physics (Gravity)
@@ -688,6 +734,10 @@ export const Gnomelet = GObject.registerClass(
                     }
 
                     if (!jumped) {
+                        // Falling off an edge ends any chase
+                        if (this._state === State.CHASING || this._state === State.FLEEING) {
+                            this._clearInteraction();
+                        }
                         this._state = State.FALLING;
                     }
                 }
@@ -836,6 +886,9 @@ export const Gnomelet = GObject.registerClass(
          * Decides the next action when on the ground.
          */
         _pickNewAction() {
+            // Don't randomly change action mid-chase/flee
+            if (this._interactionPartner) return;
+
             if (this._isFrozen) {
                 this._state = State.IDLE;
                 this._vx = 0;
@@ -921,6 +974,14 @@ export const Gnomelet = GObject.registerClass(
                     let rIdx = Math.floor(this._animationTimer / 2) % runFrames.length;
                     frameIndex = runFrames[rIdx];
                     break;
+                case State.CHASING:
+                case State.FLEEING: {
+                    // Run frames if the character has them, otherwise the walk frames faster
+                    let pace = this._frameImages[10] ? [10, 11, 12, 13] : [0, 1, 2, 3];
+                    let ticksPerFrame = (this._state === State.CHASING) ? 3 : 2;
+                    frameIndex = pace[Math.floor(this._animationTimer / ticksPerFrame) % pace.length];
+                    break;
+                }
                 case State.IDLE:
                     frameIndex = 4;
                     break;
@@ -1073,6 +1134,7 @@ export const Gnomelet = GObject.registerClass(
          */
         destroy() {
             if (this._menu) this._menu.close();
+            this._clearInteraction();
 
             if (this._godModeTimeoutId) {
                 GLib.source_remove(this._godModeTimeoutId);

@@ -220,6 +220,18 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         interactionRow.add_suffix(interactionSwitch);
         group.add(interactionRow);
 
+        // Pet Interactions (chase system by ki11e6/gnomelets)
+        const petRow = new Adw.ActionRow({
+            title: 'Pet Interactions',
+            subtitle: 'Some characters chase others when they meet',
+        });
+        const petSwitch = new Gtk.Switch({
+            valign: Gtk.Align.CENTER,
+        });
+        settings.bind('pet-interactions', petSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+        petRow.add_suffix(petSwitch);
+        group.add(petRow);
+
         // Wrap Around Screen Edges
         const wrapRow = new Adw.ActionRow({
             title: 'Wrap Around Screen Edges',
