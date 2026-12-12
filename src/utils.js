@@ -14,11 +14,13 @@ export const State = {
     FLEEING: 'FLEEING'
 };
 
-// Chase interactions (from ki11e6/gnomelets): which species chase which.
-// Keys and values are character folder names.
+// Chase interactions (rules from ki11e6/gnomelets): which species chase which.
+// Keys and values are character folder names. Every cat behaves like Kitten
+// and chases the Bunny too; the Puppy chases all cats, the Squirrel and the Bunny.
+const CATS = ['Kitten', 'Black Kitten', 'Siamese Kitten', 'Tuxedo Cat'];
 export const CHASE_MATRIX = {
-    'Kitten': ['Mouse', 'Squirrel'],
-    'Puppy': ['Kitten', 'Squirrel'],
+    ...Object.fromEntries(CATS.map(cat => [cat, ['Mouse', 'Squirrel', 'Bunny']])),
+    'Puppy': [...CATS, 'Squirrel', 'Bunny'],
     'Squirrel': ['Mouse']
 };
 
