@@ -368,6 +368,8 @@ export const Gnomelet = GObject.registerClass(
          */
         update(windows, forceBackground, dockContainer) {
             if (!this.actor) return; // Guard against updates after destruction
+            // No monitor yet (e.g. a nested shell still starting, or a display being re-plugged)
+            if (!Main.layoutManager.primaryMonitor) return;
             if (this._state === State.DRAGGING) {
                 this._updateAnimation();
                 return;

@@ -386,6 +386,7 @@ export const GnomeletManager = GObject.registerClass(
                 if (stateToUse && stateToUse[i]) p.deserialize(stateToUse[i]);
                 this._gnomelets.push(p);
             }
+            console.log(`Gnomelets: ${new Date().toTimeString().slice(0, 8)} spawned ${this._gnomelets.length} gnomelets (monitors: ${Main.layoutManager.monitors.length})`);
         }
 
         _destroyGnomelets() {
