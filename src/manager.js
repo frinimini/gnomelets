@@ -326,6 +326,31 @@ export const GnomeletManager = GObject.registerClass(
         }
 
         /**
+         * Picks the selected+loaded character that is currently least present
+         * on screen (ties broken at random). Spawning each new gnomelet this way
+         * keeps the population evenly spread — select four and ask for four and
+         * you get one of each, and it stays balanced as the count changes.
+         */
+        _pickBalancedResource() {
+            let selectedTypes = this._settings.get_strv('gnomelet-type');
+            if (!selectedTypes || selectedTypes.length === 0) selectedTypes = ['Santa'];
+            let valid = selectedTypes.filter(t => this._resources[t]);
+            if (valid.length === 0) return null;
+
+            let counts = {};
+            for (let t of valid) counts[t] = 0;
+            for (let g of this._gnomelets) {
+                if (counts[g.typeName] !== undefined) counts[g.typeName]++;
+            }
+
+            let min = Math.min(...valid.map(t => counts[t]));
+            let leastUsed = valid.filter(t => counts[t] === min);
+            let t = leastUsed[Math.floor(Math.random() * leastUsed.length)];
+            let res = this._resources[t];
+            return { type: t, frames: res.frames, w: res.w, h: res.h };
+        }
+
+        /**
          * Adds or removes characters based on settings count.
          */
         _updateCount() {
@@ -335,7 +360,7 @@ export const GnomeletManager = GObject.registerClass(
 
             if (count > current) {
                 for (let i = 0; i < (count - current); i++) {
-                    let res = this._pickResource();
+                    let res = this._pickBalancedResource();
                     if (!res) break;
                     // Bind resource provider
                     let provider = (t) => this._pickResource(t);
@@ -371,15 +396,17 @@ export const GnomeletManager = GObject.registerClass(
             let provider = (t) => this._pickResource(t);
 
             for (let i = 0; i < count; i++) {
-                // Priority: Saved Type -> Random
+                // Priority: Saved Type -> balanced pick
                 let specificType = null;
                 if (stateToUse && stateToUse[i] && stateToUse[i].type) {
                     specificType = stateToUse[i].type;
                 }
 
-                let instanceRes = this._pickResource(specificType);
+                // A saved character keeps its identity; otherwise pick the least
+                // represented type so the population spreads evenly.
+                let instanceRes = specificType ? this._pickResource(specificType) : this._pickBalancedResource();
 
-                if (!instanceRes) instanceRes = this._pickResource(); // Fallback if somehow both failed (e.g. valid types empty)
+                if (!instanceRes) instanceRes = this._pickBalancedResource(); // Fallback if the saved type is no longer available
                 if (!instanceRes) break;
 
                 let p = new Gnomelet(instanceRes.type, instanceRes.frames, instanceRes.w, instanceRes.h, this._settings, provider);

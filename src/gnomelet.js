@@ -84,6 +84,10 @@ export const Gnomelet = GObject.registerClass(
             this._updateAnimation();
         }
 
+        get typeName() {
+            return this._typeName;
+        }
+
         // Property to define facing based on Velocity X
         get facingRight() {
             let sign = Math.sign(this._vx);
@@ -421,10 +425,13 @@ export const Gnomelet = GObject.registerClass(
             let onFloorLevel = (this._y + this._displayH) >= floorY - 10;
 
             if (onFloorLevel) {
-                // If walking outside horizontal bounds of the stage, respawn at the top
-                if (this._x < -this._displayW || this._x > global.stage.width) {
-                    this._respawn();
-                    return;
+                // Walk off one edge and reappear at the other — the desktop
+                // wraps around, so a character keeps its identity instead of
+                // respawning as a new random one.
+                if (this._x > global.stage.width) {
+                    this._x = -this._displayW;
+                } else if (this._x < -this._displayW) {
+                    this._x = global.stage.width;
                 }
             } else {
                 // Routine Wall Bounce when in air or on windows
@@ -686,30 +693,6 @@ export const Gnomelet = GObject.registerClass(
 
             let spawnOffset = this._settings.get_int('spawn-offset');
             this._y += spawnOffset;
-        }
-
-        /**
-         * Resets the character to the top.
-         */
-        _respawn() {
-            // Pick new type/identity on respawn
-            if (this._resourceProvider) {
-                let res = this._resourceProvider(); // Pick random
-                if (res) {
-                    this._typeName = res.type;
-                    this._frameImages = res.frames;
-                    this._frameWidth = res.w;
-                    this._frameHeight = res.h;
-                    this.updateScale();
-                }
-            }
-
-            this._randomizeStartPos();
-            this._vx = 0;
-            this._vy = 0;
-            this._state = State.FALLING;
-
-            this._resetLayer();
         }
 
         /**
