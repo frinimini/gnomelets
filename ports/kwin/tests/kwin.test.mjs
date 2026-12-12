@@ -11,7 +11,7 @@ import { LostSoul } from '../contents/code/characters/lost-soul.mjs';
 import { GnomeletManager } from '../contents/code/manager.mjs';
 
 const HP = { 'health-DoomSlayer': 12, 'health-Imp': 3, 'health-Cacodemon': 5 };
-const settings = (strv = ['Imp', 'Cacodemon', 'DoomSlayer']) => ({
+const settings = (strv = ['Thornling', 'Nimbus', 'Thimble']) => ({
     get_int: k => ({ 'gnomelet-scale': 64, 'jump-power': 20, 'spawn-offset': 0, 'gnomelet-count': 5,
                      'demon-respawn-min': 100, 'demon-respawn-max': 200, ...HP })[k] ?? 0,
     get_boolean: k => k === 'is-enabled' || k === 'walk-on-panels',
@@ -32,7 +32,7 @@ const make = (Cls, name) => {
 const ground = c => { c._y = 1080 - c._displayH; c._vy = 0; };
 
 test('Slayer parado sorteia reload / look / respirar do manifesto', () => {
-    const s = make(DoomSlayer, 'DoomSlayer'); ground(s);
+    const s = make(DoomSlayer, 'Thimble'); ground(s);
     const seen = new Set();
     for (let i = 0; i < 60; i++) {
         s._state = State.IDLE; s._idleTimer = 50; s._wasIdle = false; s._idleVariant = null;
@@ -43,8 +43,8 @@ test('Slayer parado sorteia reload / look / respirar do manifesto', () => {
 });
 
 test('cursor perto vira o personagem parado; encarado ~3 s, o Slayer toca "look" e o Imp não faz nada', () => {
-    const s = make(DoomSlayer, 'DoomSlayer'); ground(s);
-    const imp = make(Imp, 'Imp'); ground(imp);
+    const s = make(DoomSlayer, 'Thimble'); ground(s);
+    const imp = make(Imp, 'Thornling'); ground(imp);
     for (const c of [s, imp]) { c._state = State.IDLE; c._idleTimer = 100; c._wasIdle = true; c._savedFacing = false; }
     const cx = s._x + s._displayW / 2, cy = s._y + s._displayH / 2;
     for (let i = 0; i < 70; i++) { s.observePointer(cx + 50, cy); imp.observePointer(imp._x + 10, imp._y + 10); }
@@ -54,7 +54,7 @@ test('cursor perto vira o personagem parado; encarado ~3 s, o Slayer toca "look"
 });
 
 test('Cacodemon acompanha o cursor com viragem suave e mantém distância', () => {
-    const c = make(Cacodemon, 'Cacodemon');
+    const c = make(Cacodemon, 'Nimbus');
     c._state = State.FLOATING; c._floatSpeedX = -1.5; c._x = 500; c._velX = -1.5;
     let prev = c._velX, maxStep = 0;
     for (let i = 0; i < 300; i++) {
@@ -68,8 +68,8 @@ test('Cacodemon acompanha o cursor com viragem suave e mantém distância', () =
 });
 
 test('Imp com pouca vida foge do Slayer; com vida cheia não', () => {
-    const imp = make(Imp, 'Imp'); ground(imp); imp._x = 800;
-    const slayer = make(DoomSlayer, 'DoomSlayer'); ground(slayer); slayer._x = 600;
+    const imp = make(Imp, 'Thornling'); ground(imp); imp._x = 800;
+    const slayer = make(DoomSlayer, 'Thimble'); ground(slayer); slayer._x = 600;
     imp._allEntities = [slayer, imp];
     imp._hp = 1; imp._pickNewAction();
     assert.equal(imp._state, State.CHASING); assert.ok(imp._vx > 0);
@@ -78,7 +78,7 @@ test('Imp com pouca vida foge do Slayer; com vida cheia não', () => {
 });
 
 test('Slayer com o cursor parado ~30 s vai guardá-lo; se o mouse mexe, volta ao normal', () => {
-    const s = make(DoomSlayer, 'DoomSlayer'); ground(s); s._x = 100; s._allEntities = [s];
+    const s = make(DoomSlayer, 'Thimble'); ground(s); s._x = 100; s._allEntities = [s];
     s._pointer = { x: 1200, y: 900, dist: 1000, level: 0, still: 700 };
     s._pickNewAction();
     assert.equal(s._state, State.WALKING); assert.ok(s._vx > 0); assert.equal(s._guarding, true);
@@ -90,21 +90,21 @@ test('Slayer com o cursor parado ~30 s vai guardá-lo; se o mouse mexe, volta ao
 });
 
 test('notice: para, olha para o evento; em combate ignora; Slayer toca "look"', () => {
-    const imp = make(Imp, 'Imp'); ground(imp); imp._x = 500; imp._state = State.WALKING; imp._vx = -4; imp._savedFacing = false;
+    const imp = make(Imp, 'Thornling'); ground(imp); imp._x = 500; imp._state = State.WALKING; imp._vx = -4; imp._savedFacing = false;
     assert.equal(imp.notice(1500, 400), true);
     assert.equal(imp._state, State.IDLE); assert.equal(imp._vx, 0); assert.equal(imp._savedFacing, true);
     imp._state = State.THROWING; assert.equal(imp.notice(0, 0), false);
-    const s = make(DoomSlayer, 'DoomSlayer'); ground(s); s._state = State.WALKING;
+    const s = make(DoomSlayer, 'Thimble'); ground(s); s._state = State.WALKING;
     s.notice(1500, 400); assert.equal(s._idleVariant, 'look');
 });
 
 test('arriveAt: Imp pousa no topo da janela; Cacodemon surge flutuando sobre ela', () => {
     const rect = { x: 300, y: 400, width: 800, height: 500 };
-    const imp = make(Imp, 'Imp'); const at = imp.arriveAt(rect);
+    const imp = make(Imp, 'Thornling'); const at = imp.arriveAt(rect);
     assert.equal(imp._state, State.SPAWNING);
     assert.equal(imp._y + imp._displayH, 400);
     assert.ok(imp._x >= 300 && imp._x <= 1100 && at.y < 400);
-    const caco = make(Cacodemon, 'Cacodemon'); caco.arriveAt(rect);
+    const caco = make(Cacodemon, 'Nimbus'); caco.arriveAt(rect);
     assert.ok(Math.abs(caco._x + caco._displayW / 2 - 700) < 1);
 });
 
@@ -124,7 +124,7 @@ function manager(strv) {
         collectWindows: () => ({ windows: [], forceBackground: false, stack: [] }),
     };
     const m = new GnomeletManager(settings(strv), host);
-    for (const n of ['Imp', 'Cacodemon', 'DoomSlayer', 'DoomEternal']) m._resources[n] = { frames: frames(n), w: 144, h: 153 };
+    for (const n of ['Thornling', 'Nimbus', 'Thimble', 'Thimble Dusk']) m._resources[n] = { frames: frames(n), w: 144, h: 153 };
     m._portalGate.rng = () => 0; m._portalGate.chance = 1;
     return { m, portalViews, pointer, rects };
 }
@@ -138,7 +138,7 @@ test('manager: janela nova solta um demônio efêmero com portal depois de ~6 ti
     m.tick(); m.tick();
     assert.equal(m.gnomelets.length, 1);
     const d = m.gnomelets[0];
-    assert.ok(['Imp', 'Cacodemon'].includes(d._typeName) && d._ephemeral && d._portalTtl > 2000);
+    assert.ok(['Thornling', 'Nimbus'].includes(d._typeName) && d._ephemeral && d._portalTtl > 2000);
     assert.equal(portalViews.length, 1);
 });
 
@@ -175,8 +175,8 @@ test('manager: demônio de portal some no TTL, com portal de saída, sem renasce
 
 test('manager: janela fechando faz os próximos olharem; ponteiro parado é contado e repassado', () => {
     const { m, pointer } = manager();
-    const near = make(Imp, 'Imp'); ground(near); near._x = 500; near._state = State.WALKING;
-    const far = make(Imp, 'Imp'); ground(far); far._x = 1800; far._state = State.WALKING;
+    const near = make(Imp, 'Thornling'); ground(near); near._x = 500; near._state = State.WALKING;
+    const far = make(Imp, 'Thornling'); ground(far); far._x = 1800; far._state = State.WALKING;
     m._gnomelets.push(near, far);
     m.onWindowGone({ x: 400, y: near._y - 100, width: 400, height: 300 });
     assert.equal(near._state, State.IDLE); assert.equal(far._state, State.WALKING);
@@ -188,8 +188,8 @@ test('manager: janela fechando faz os próximos olharem; ponteiro parado é cont
 
 test('manager: com a contagem alta do usuário (7 demônios já em cena) a janela nova ainda abre portal', () => {
     const { m, rects } = manager();
-    for (let i = 0; i < 6; i++) m._gnomelets.push(make(Imp, 'Imp'));
-    m._gnomelets.push(make(Cacodemon, 'Cacodemon'));
+    for (let i = 0; i < 6; i++) m._gnomelets.push(make(Imp, 'Thornling'));
+    m._gnomelets.push(make(Cacodemon, 'Nimbus'));
     assert.equal(m._gnomelets.length, 7);
     const win = {}; rects.set(win, { x: 200, y: 300, width: 900, height: 600 });
     m.onWindowAdded(win);
@@ -219,28 +219,28 @@ test('manager (KWin): sem seleção usa os personagens padrão (e nunca o Slayer
     const { m } = manager([]);
     const types = new Set();
     for (let i = 0; i < 40; i++) types.add(m._pickResource().type);
-    assert.deepEqual([...types].sort(), ['Cacodemon', 'Imp']);
+    assert.deepEqual([...types].sort(), ['Nimbus', 'Thornling']);
 });
 
 test('manager: Slayer Eternal entra no lugar do clássico; com os dois marcados, só o clássico (um Slayer por vez)', () => {
-    const slayers = m => m.gnomelets.filter(g => ['DoomSlayer', 'DoomEternal'].includes(g._typeName)).map(g => g._typeName);
-    const a = manager(['DoomEternal', 'Imp']).m; a._spawnGnomelets(null);
-    assert.deepEqual(slayers(a), ['DoomEternal']);
-    const b = manager(['DoomEternal', 'DoomSlayer', 'Imp']).m; b._spawnGnomelets(null);
-    assert.deepEqual(slayers(b), ['DoomSlayer']);
+    const slayers = m => m.gnomelets.filter(g => ['Thimble', 'Thimble Dusk'].includes(g._typeName)).map(g => g._typeName);
+    const a = manager(['Thimble Dusk', 'Thornling']).m; a._spawnGnomelets(null);
+    assert.deepEqual(slayers(a), ['Thimble Dusk']);
+    const b = manager(['Thimble Dusk', 'Thimble', 'Thornling']).m; b._spawnGnomelets(null);
+    assert.deepEqual(slayers(b), ['Thimble']);
 });
 
 test('Imp reconhece o Slayer Eternal como ameaça', () => {
-    const imp = make(Imp, 'Imp'); ground(imp); imp._x = 800;
-    const eternal = make(DoomSlayer, 'DoomEternal'); ground(eternal); eternal._x = 600;
+    const imp = make(Imp, 'Thornling'); ground(imp); imp._x = 800;
+    const eternal = make(DoomSlayer, 'Thimble Dusk'); ground(eternal); eternal._x = 600;
     imp._allEntities = [eternal, imp];
     imp._hp = 1; imp._pickNewAction();
     assert.equal(imp._state, State.CHASING); assert.ok(imp._vx > 0);
 });
 
 test('Lost Soul flutua como o Cacodemon, mas é inofensiva: sem vida, sem atirar, e olha para onde vai', () => {
-    const ls = make(LostSoul, 'LostSoul');
-    const slayer = make(DoomSlayer, 'DoomSlayer'); ground(slayer); slayer._x = ls._x + 20; slayer._y = ls._y;
+    const ls = make(LostSoul, 'Glim');
+    const slayer = make(DoomSlayer, 'Thimble'); ground(slayer); slayer._x = ls._x + 20; slayer._y = ls._y;
     for (let i = 0; i < 400; i++) {
         ls.update([], false, null, [slayer, ls]);
         assert.notEqual(ls._state, State.SHOOTING);

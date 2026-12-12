@@ -2,6 +2,16 @@
 
 This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the features of the community forks. Each entry names whose work it is; the full list with fork links is in [CREDITS.md](CREDITS.md). The code is GPL-3.0, with the exception of the Guybrush artwork (see CREDITS.md).
 
+## Unreleased
+
+### Changed
+
+- The optional pack is now the **Garden Pack**, with an original cast (Thimble, Thornling, Puffweed, Nimbus, Glim, Truffle, Dot) in place of the earlier fan art. The engine and its switches are unchanged.
+
+### Added
+
+- Calm companions Mochi, Sprout and Pebble, with picked-up, sleepy, waking and landing animations.
+
 ## 2.0.0
 
 First release of this fork. It starts from upstream `dbc36b0` (GNOME Shell 45 to 51).

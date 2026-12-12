@@ -35,7 +35,7 @@ import {
 
 const CLAUDE_RESOURCE = 'Claude';
 const isSlayer = t => SLAYER_TYPES.includes(t);  // exactly one Slayer (classic or Eternal) while selected
-const DEMONS = ['Imp', 'Imp2', 'Cacodemon'];     // Imp2 is a visual variation of the Imp
+const DEMONS = ['Thornling', 'Puffweed', 'Nimbus'];     // Imp2 is a visual variation of the Imp
 const DEMON_RESPAWN_MIN = 100;                   // ticks (~5 s)
 const DEMON_RESPAWN_MAX = 200;                   // ticks (~10 s)
 const FRAME_COUNT = 32; // 0..13 base convention, 14..31 optional extended frames (Claude pet)
@@ -582,12 +582,12 @@ export const GnomeletManager = GObject.registerClass(
             const args = [type, frames, w, h, this._settings, provider, this._openPrefs];
             const cbFor = (owner) => (x, y, vx, vy, dmg) => this._spawnProjectile(x, y, vx, vy, owner, dmg);
             switch (type) {
-                case 'Imp':
-                case 'Imp2':        return new Imp(...args, cbFor('imp'));
-                case 'Cacodemon':   return new Cacodemon(...args, cbFor('caco'));
-                case 'LostSoul':    return new LostSoul(...args, cbFor('caco'));
-                case 'DoomSlayer':
-                case 'DoomEternal': return new DoomSlayer(...args, cbFor('slayer'));
+                case 'Thornling':
+                case 'Puffweed':        return new Imp(...args, cbFor('imp'));
+                case 'Nimbus':   return new Cacodemon(...args, cbFor('caco'));
+                case 'Glim':    return new LostSoul(...args, cbFor('caco'));
+                case 'Thimble':
+                case 'Thimble Dusk': return new DoomSlayer(...args, cbFor('slayer'));
                 default:            return new Gnomelet(...args);
             }
         }

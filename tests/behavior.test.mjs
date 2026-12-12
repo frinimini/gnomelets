@@ -89,12 +89,12 @@ test('PointerTracker: conta ticks parado e zera ao mexer', () => {
 });
 
 test('PortalGate: intervalo, teto de demônios, chance e disponibilidade', () => {
-    const g = new PortalGate({ cooldown: 3, chance: 1, maxActive: 2, weights: { Imp: 1, Cacodemon: 1 } }, seq(0.0, 0.0, 0.0));
-    assert.equal(g.consider(0), 'Imp');
+    const g = new PortalGate({ cooldown: 3, chance: 1, maxActive: 2, weights: { Thornling: 1, Nimbus: 1 } }, seq(0.0, 0.0, 0.0));
+    assert.equal(g.consider(0), 'Thornling');
     assert.equal(g.consider(0), null);            // em intervalo
     g.tick(); g.tick(); g.tick();
     assert.equal(g.consider(2), null);            // teto atingido
-    assert.equal(g.consider(1, n => n === 'Cacodemon'), 'Cacodemon');   // só o disponível
+    assert.equal(g.consider(1, n => n === 'Nimbus'), 'Nimbus');   // só o disponível
     const none = new PortalGate({ chance: 0 });
     assert.equal(none.consider(0), null);
 });

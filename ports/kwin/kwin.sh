@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT_DIR="$SCRIPT_DIR"   # ports/kwin
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"   # repository root
 # The KWin port only knows the Doom Pack characters (its AI is written for them)
-DOOM_CHARACTERS="DoomSlayer DoomEternal Imp Imp2 Cacodemon LostSoul Pinky Daisy"
+PACK_CHARACTERS=("Thimble" "Thimble Dusk" "Thornling" "Puffweed" "Nimbus" "Glim" "Truffle" "Dot")
 BUILD_ROOT="$PROJECT_ROOT/temp"
 
 kwin_call() {   # kwin_call <object path> <method> [args...]
@@ -48,18 +48,18 @@ build() {
     # Lógica de comportamento compartilhada com o GNOME (pura, sem imports): fonte única em src/
     cp "$PROJECT_ROOT/src/behavior.js" "$root/code/behavior.mjs"
     cp "$PORT_DIR/contents/ui/main.qml" "$root/ui/"
-    for name in $DOOM_CHARACTERS; do
+    for name in "${PACK_CHARACTERS[@]}"; do
         cp -r "$PROJECT_ROOT/src/images/$name" "$root/images/"
     done
     BUILD_MAIN="$root/ui/main.qml"
     # QML cannot list directories or read JSON from disk, so the sprite manifest is generated
-    python3 -I - "$PROJECT_ROOT/src/images" "$root/code/sprites.mjs" "$DOOM_CHARACTERS" <<'EOF'
+    python3 -I - "$PROJECT_ROOT/src/images" "$root/code/sprites.mjs" "$(IFS=,; echo "${PACK_CHARACTERS[*]}")" <<'EOF'
 import json, struct, sys
 from pathlib import Path
 
 images, out = Path(sys.argv[1]), Path(sys.argv[2])
 sprites = {}
-for d in sorted(p for p in images.iterdir() if p.is_dir() and p.name in sys.argv[3].split()):
+for d in sorted(p for p in images.iterdir() if p.is_dir() and p.name in sys.argv[3].split(',')):
     present = sorted(int(f.stem) for f in d.glob('*.png') if f.stem.isdigit())
     if not present:
         continue

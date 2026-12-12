@@ -56,7 +56,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
                 // Ensure we have a set for easier lookup
                 let selectedSet = new Set(currentTypes);
 
-                // The two Doom Slayer versions work as a toggle: ticking one unticks the other
+                // The two hero variants work as a toggle: ticking one unticks the other
                 const checks = {};
                 types.forEach(type => {
                     const row = new Adw.ActionRow({ title: type });
@@ -66,7 +66,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
                     });
                     checks[type] = check;
 
-                    // Doom Pack characters only show while the Doom Pack is on
+                    // Garden Pack characters only show while the Garden Pack is on
                     if (DOOM_TYPES.includes(type)) {
                         settings.bind('doom-pack', row, 'visible', Gio.SettingsBindFlags.GET);
                     }
@@ -351,16 +351,16 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         respawnRow.add_suffix(respawnButton);
         actionsGroup.add(respawnRow);
 
-        // Doom Pack Group (from carlosbrito92/doomelets)
+        // Garden Pack Group (engine from carlosbrito92/doomelets, original characters)
         const doomGroup = new Adw.PreferencesGroup({
-            title: 'Doom Pack',
-            description: 'Optional Doom characters (Doom Slayer, Imp, Cacodemon, Lost Soul, Pinky, Daisy). Off by default. Once on, tick them in the character list above.',
+            title: 'Garden Pack',
+            description: 'Optional night garden characters (Thimble, Thornling, Puffweed, Nimbus, Glim, Truffle, Dot). Off by default. Once on, tick them in the character list above.',
         });
         page.add(doomGroup);
 
         const doomPackRow = new Adw.ActionRow({
-            title: 'Enable Doom Pack',
-            subtitle: 'Adds the Doom characters to the character list',
+            title: 'Enable Garden Pack',
+            subtitle: 'Adds the Garden Pack characters to the character list',
         });
         const doomPackSwitch = new Gtk.Switch({ valign: Gtk.Align.CENTER });
         settings.bind('doom-pack', doomPackSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -376,15 +376,15 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
             doomGroup.add(row);
         };
         addDoomSwitch('doom-combat', 'Combat',
-            'The Slayer hunts demons with a shotgun and glory kills; Imps and Cacodemons throw fireballs');
+            'Thimble chases the weeds with a watering can; weeds and rain clouds throw things back');
         addDoomSwitch('doom-portals', 'Portals From New Windows',
-            'Opening a window sometimes lets a demon out of a fire portal on top of it');
+            'Opening a window sometimes lets a weed out of a swirling portal on top of it');
         addDoomSwitch('doom-window-events', 'React To Windows',
-            'Doom characters nearby stop and look when a window opens, closes or minimizes');
+            'Garden Pack characters nearby stop and look when a window opens, closes or minimizes');
         addDoomSwitch('doom-cursor', 'Cursor Reactions',
-            'Doom characters notice and stare at the pointer, the Cacodemon follows it, the Slayer guards it');
+            'They notice and stare at the pointer, Nimbus follows it, Thimble guards it');
         addDoomSwitch('doom-pet-critters', 'Pet Companions',
-            'The Slayer stops to pet regular characters that pass by');
+            'Thimble stops to pet regular characters that pass by');
 
         // Claude Agent Pet Group (from raghavburtony-creator/gnomelets)
         const claudeGroup = new Adw.PreferencesGroup({
