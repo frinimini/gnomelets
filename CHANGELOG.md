@@ -2,7 +2,7 @@
 
 This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the features of the community forks. Each entry names whose work it is; the full list with fork links is in [CREDITS.md](CREDITS.md). The code is GPL-3.0, with the exception of the Guybrush artwork (see CREDITS.md).
 
-## Unreleased
+## 2.1.0
 
 ### Changed
 
@@ -10,8 +10,17 @@ This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the 
 
 ### Added
 
+- **Tabbed preferences** (Characters, Display, Behavior, Packs, Advanced) with icons, a wider window and search.
 - **Motion Frame Rate** option (30, 60 or 120 FPS, default 60): characters are moved smoothly between logic updates at the chosen rate.
-- Calm companions Mochi, Sprout and Pebble, with picked-up, sleepy, waking and landing animations.
+- Calm companions Mochi, Sprout and Pebble, with picked-up, sleepy, waking and landing animations. Original art by frinimini with Claude, GPL-3.0.
+
+### Fixed
+
+- `scripts/install.sh` no longer overwrites files the running GNOME Shell has open. Installing over a running shell after a settings change could crash it and log you out.
+
+### License
+
+GPL-3.0. The Garden Pack and calm companion art is original to this fork; the engine behind the pack is carlosbrito92's. See CREDITS.md.
 
 ## 2.0.0
 
