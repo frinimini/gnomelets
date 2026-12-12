@@ -4,6 +4,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {
     State,
@@ -20,17 +21,19 @@ import {
  */
 export const Gnomelet = GObject.registerClass(
     class Gnomelet extends GObject.Object {
-        _init(typeName, frameImages, frameWidth, frameHeight, settings, resourceProvider) {
+        _init(typeName, frameImages, frameWidth, frameHeight, settings, resourceProvider, openPrefs) {
             super._init();
 
             this._typeName = typeName;
             this._settings = settings;
             this._resourceProvider = resourceProvider;
+            this._openPrefs = openPrefs;
 
             // --- State Initialization ---
             this._state = State.FALLING;
             this._vx = 0; // Velocity X
             this._vy = 0; // Velocity Y
+            this._isFrozen = false; // Forced idle state ("Stay Idle" menu item)
 
             // --- Animation State ---
             this._frame = 0; // Current sprite frame index
@@ -79,9 +82,75 @@ export const Gnomelet = GObject.registerClass(
             this._resetLayer();
             this.actor.set_position(this._x, this._y);
 
+            // Context menu on right click (needs the actor to be reactive, i.e. Allow Interaction on)
+            this.actor.connect('button-press-event', (actor, event) => {
+                if (event.get_button() === 3) {
+                    this._showContextMenu(event);
+                    return Clutter.EVENT_STOP;
+                }
+                return Clutter.EVENT_PROPAGATE;
+            });
+
             this._updateInteraction();
             this.updateJumpPower();
             this._updateAnimation();
+        }
+
+        /**
+         * Shows a context menu for the gnomelet at the mouse position.
+         * Menu design by 6MA-606 (6MA-606/gnomelets).
+         */
+        _showContextMenu(event) {
+            if (this._menu) {
+                this._menu.close();
+            }
+
+            let [x, y] = event.get_coords();
+            let dummy = new Clutter.Actor({ x, y });
+            Main.uiGroup.add_child(dummy);
+
+            this._menu = new PopupMenu.PopupMenu(dummy, 0, St.Side.TOP);
+            this._menu.actor.add_style_class_name('gnomelet-context-menu');
+            Main.uiGroup.add_child(this._menu.actor);
+
+            // The menu manager closes the menu when clicking outside it
+            if (!this._menuManager) {
+                this._menuManager = new PopupMenu.PopupMenuManager(this);
+            }
+            this._menuManager.addMenu(this._menu);
+
+            let idleItem = new PopupMenu.PopupMenuItem(this._isFrozen ? 'Resume Movement' : 'Stay Idle');
+            idleItem.connect('activate', () => {
+                this._isFrozen = !this._isFrozen;
+                if (this._isFrozen) {
+                    this._state = State.IDLE;
+                    this._vx = 0;
+                    this._vy = 0;
+                } else {
+                    this._pickNewAction();
+                }
+            });
+            this._menu.addMenuItem(idleItem);
+
+            let respawnItem = new PopupMenu.PopupMenuItem('Respawn');
+            respawnItem.connect('activate', () => this._respawn());
+            this._menu.addMenuItem(respawnItem);
+
+            this._menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
+            let settingsItem = new PopupMenu.PopupMenuItem('Settings');
+            settingsItem.connect('activate', () => {
+                if (this._openPrefs) this._openPrefs();
+            });
+            this._menu.addMenuItem(settingsItem);
+
+            this._menu.open();
+
+            this._menu.connect('menu-closed', () => {
+                this._menu.destroy();
+                this._menu = null;
+                dummy.destroy();
+            });
         }
 
         get typeName() {
@@ -385,7 +454,7 @@ export const Gnomelet = GObject.registerClass(
             }
 
             // Stop movement if idle (prevents sliding)
-            if (this._state === State.IDLE) {
+            if (this._state === State.IDLE || this._state === State.SLEEP) {
                 this._vx = 0;
             }
 
@@ -543,7 +612,7 @@ export const Gnomelet = GObject.registerClass(
                 if (this._state !== State.JUMPING) {
                     // Logic: If we were walking and now we are not on ground, we are walking off an edge.
                     let jumped = false;
-                    if (this._state === State.WALKING) {
+                    if (this._state === State.WALKING || this._state === State.RUNNING) {
                         // "Jump for falling": Chance to jump when reaching the edge
                         if (Math.random() < 0.5) {
                             this._performJump();
@@ -558,7 +627,7 @@ export const Gnomelet = GObject.registerClass(
             }
 
             // --- AI Behavior ---
-            if (this._state === State.WALKING) {
+            if (this._state === State.WALKING || this._state === State.RUNNING) {
                 this._idleTimer = 0;
                 // Chance to stop walking
                 if (Math.random() < 0.02) {
@@ -613,7 +682,7 @@ export const Gnomelet = GObject.registerClass(
                     }
                 }
 
-            } else if (this._state === State.IDLE) {
+            } else if (this._state === State.IDLE || this._state === State.SLEEP) {
                 this._vx = 0;
                 this._idleTimer--;
                 if (this._idleTimer <= 0) {
@@ -700,15 +769,47 @@ export const Gnomelet = GObject.registerClass(
          * Decides the next action when on the ground.
          */
         _pickNewAction() {
-            let r = Math.random();
-            if (r < 0.6) {
+            if (this._isFrozen) {
+                this._state = State.IDLE;
+                this._vx = 0;
+                this._vy = 0;
+                return;
+            }
+
+            // Weights come from the Behavior Probabilities settings
+            const wProb = this._settings.get_int('walk-probability');
+            const rProb = this._settings.get_int('run-probability');
+            const iProb = this._settings.get_int('idle-probability');
+            const sProb = this._settings.get_int('sleep-probability');
+            const total = wProb + rProb + iProb + sProb;
+
+            let r = Math.random() * (total || 100);
+            let dir = (Math.random() > 0.5) ? 1 : -1;
+
+            if (r < wProb) {
                 this._state = State.WALKING;
-                let dir = (Math.random() > 0.5) ? 1 : -1;
                 this._vx = dir * WALK_SPEED;
-            } else {
+            } else if (r < wProb + rProb) {
+                this._state = State.RUNNING;
+                this._vx = dir * (this._settings.get_int('run-speed') || 6);
+            } else if (r < wProb + rProb + iProb) {
                 this._state = State.IDLE;
                 this._idleTimer = Math.random() * 60 + 20;
+            } else {
+                this._state = State.SLEEP;
+                this._idleTimer = Math.random() * 200 + 100; // Sleep longer than a normal idle
             }
+        }
+
+        /**
+         * Drops the character back in from the top, keeping its identity.
+         */
+        _respawn() {
+            this._randomizeStartPos();
+            this._vx = 0;
+            this._vy = 0;
+            this._state = State.FALLING;
+            this._resetLayer();
         }
 
         /**
@@ -734,8 +835,20 @@ export const Gnomelet = GObject.registerClass(
                     let idx = Math.floor(this._animationTimer / speed) % walkFrames.length;
                     frameIndex = walkFrames[idx];
                     break;
+                case State.RUNNING:
+                    // Frames 10-13 if the character has them, otherwise the walk frames
+                    let runFrames = this._frameImages[10] ? [10, 11, 12, 13] : [0, 1, 2, 3];
+                    let rIdx = Math.floor(this._animationTimer / 2) % runFrames.length;
+                    frameIndex = runFrames[rIdx];
+                    break;
                 case State.IDLE:
                     frameIndex = 4;
+                    break;
+                case State.SLEEP:
+                    // Frames 8-9 if the character has them, otherwise the idle frame
+                    let sleepFrames = this._frameImages[8] ? [8, 9] : [4];
+                    let sIdx = Math.floor(this._animationTimer / 20) % sleepFrames.length;
+                    frameIndex = sleepFrames[sIdx];
                     break;
                 case State.JUMPING:
                 case State.FALLING:
@@ -781,6 +894,8 @@ export const Gnomelet = GObject.registerClass(
          * Removes the actor and cleans up references.
          */
         destroy() {
+            if (this._menu) this._menu.close();
+
             if (this._draggable) {
                 if (this._dragBeginId) this._draggable.disconnect(this._dragBeginId);
                 if (this._dragEndId) this._draggable.disconnect(this._dragEndId);

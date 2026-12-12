@@ -76,6 +76,36 @@
       <summary>Wrap Around Screen Edges</summary>
       <description>If true, a gnomelet walking off one side of the screen reappears on the other. If false, it bounces off the screen edges.</description>
     </key>
+    <key name="walk-probability" type="i">
+      <range min="0" max="100"/>
+      <default>50</default>
+      <summary>Walk Probability</summary>
+      <description>Relative chance that a gnomelet starts walking when it picks a new action.</description>
+    </key>
+    <key name="run-probability" type="i">
+      <range min="0" max="100"/>
+      <default>10</default>
+      <summary>Run Probability</summary>
+      <description>Relative chance that a gnomelet starts running when it picks a new action.</description>
+    </key>
+    <key name="idle-probability" type="i">
+      <range min="0" max="100"/>
+      <default>30</default>
+      <summary>Idle Probability</summary>
+      <description>Relative chance that a gnomelet stands still when it picks a new action.</description>
+    </key>
+    <key name="sleep-probability" type="i">
+      <range min="0" max="100"/>
+      <default>10</default>
+      <summary>Sleep Probability</summary>
+      <description>Relative chance that a gnomelet falls asleep when it picks a new action.</description>
+    </key>
+    <key name="run-speed" type="i">
+      <range min="4" max="15"/>
+      <default>6</default>
+      <summary>Run Speed</summary>
+      <description>Horizontal pixels per tick while running.</description>
+    </key>
     <key name="jump-power" type="i">
       <default>20</default>
       <summary>Jump Power</summary>

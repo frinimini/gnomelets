@@ -211,7 +211,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         // Allow Interaction
         const interactionRow = new Adw.ActionRow({
             title: 'Allow Interaction',
-            subtitle: 'Enable dragging gnomelets with the mouse',
+            subtitle: 'Enable dragging gnomelets and the right-click menu',
         });
         const interactionSwitch = new Gtk.Switch({
             valign: Gtk.Align.CENTER,
@@ -232,6 +232,34 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         wrapRow.add_suffix(wrapSwitch);
         group.add(wrapRow);
 
+        // Behavior probabilities (idea and layout from 6MA-606/gnomelets)
+        const probGroup = new Adw.PreferencesGroup({
+            title: 'Behavior Probabilities',
+            description: 'Relative chance of each action when a gnomelet picks what to do next.',
+        });
+        page.add(probGroup);
+
+        const addProbRow = (title, key, lower = 0, upper = 100) => {
+            const row = new Adw.ActionRow({ title });
+            const spin = new Gtk.SpinButton({
+                adjustment: new Gtk.Adjustment({
+                    lower,
+                    upper,
+                    step_increment: 1,
+                }),
+                valign: Gtk.Align.CENTER,
+            });
+            settings.bind(key, spin, 'value', Gio.SettingsBindFlags.DEFAULT);
+            row.add_suffix(spin);
+            probGroup.add(row);
+        };
+
+        addProbRow('Walk', 'walk-probability');
+        addProbRow('Run', 'run-probability');
+        addProbRow('Idle', 'idle-probability');
+        addProbRow('Sleep', 'sleep-probability');
+        addProbRow('Run Speed', 'run-speed', 4, 15);
+
         // Show Indicator
         const indicatorRow = new Adw.ActionRow({
             title: 'Show Menu Indicator',
@@ -247,6 +275,26 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         // Actions Group
         const actionsGroup = new Adw.PreferencesGroup({ title: 'Actions' });
         page.add(actionsGroup);
+
+        const openFolderRow = new Adw.ActionRow({
+            title: 'Open Images Folder',
+            subtitle: 'Add or remove custom character folders here',
+        });
+        const openFolderButton = new Gtk.Button({
+            label: 'Open Folder',
+            valign: Gtk.Align.CENTER,
+        });
+        openFolderButton.connect('clicked', () => {
+            const file = Gio.File.new_for_uri(import.meta.url);
+            const imagesDir = file.get_parent().get_child('images');
+            try {
+                Gio.AppInfo.launch_default_for_uri(imagesDir.get_uri(), null);
+            } catch (e) {
+                console.error('Failed to open images folder:', e);
+            }
+        });
+        openFolderRow.add_suffix(openFolderButton);
+        actionsGroup.add(openFolderRow);
 
         const respawnRow = new Adw.ActionRow({ title: 'Reset State' });
         const respawnButton = new Gtk.Button({
