@@ -272,6 +272,20 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         indicatorRow.add_suffix(indicatorSwitch);
         group.add(indicatorRow);
 
+        // Gore Group (death options by marcomilone/gnomelets)
+        const goreGroup = new Adw.PreferencesGroup({ title: 'Gore' });
+        page.add(goreGroup);
+
+        const addGoreSwitch = (title, subtitle, key) => {
+            const row = new Adw.ActionRow({ title, subtitle });
+            const sw = new Gtk.Switch({ valign: Gtk.Align.CENTER });
+            settings.bind(key, sw, 'active', Gio.SettingsBindFlags.DEFAULT);
+            row.add_suffix(sw);
+            goreGroup.add(row);
+        };
+        addGoreSwitch('Death by Fall', 'Gnomelets splat when they land after falling more than half the screen height', 'death-by-high-falls');
+        addGoreSwitch('Death by Click', 'Gnomelets explode when left-clicked, then respawn', 'explode-on-click');
+
         // Actions Group
         const actionsGroup = new Adw.PreferencesGroup({ title: 'Actions' });
         page.add(actionsGroup);

@@ -1,6 +1,7 @@
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
@@ -34,6 +35,10 @@ export const Gnomelet = GObject.registerClass(
             this._vx = 0; // Velocity X
             this._vy = 0; // Velocity Y
             this._isFrozen = false; // Forced idle state ("Stay Idle" menu item)
+            this._fallStartY = null; // Where the current fall began (null = not falling)
+            this._isSplatted = false;
+            this._godMode = false; // Short immunity after a respawn
+            this._skipSplat = true; // The first landing after (re)spawning never splats
 
             // --- Animation State ---
             this._frame = 0; // Current sprite frame index
@@ -227,21 +232,63 @@ export const Gnomelet = GObject.registerClass(
          */
         _updateInteraction() {
             let allowInteraction = this._settings.get_boolean('allow-interaction');
+            let explodeOnClick = this._settings.get_boolean('explode-on-click');
+
+            // The actor only receives mouse events (dragging, right-click menu,
+            // explode on click) while it is reactive. We don't remove the
+            // draggable instance as it's bound to the actor, but reactivity
+            // controls the mouse events.
+            this.actor.reactive = allowInteraction || explodeOnClick;
 
             // If allowed and not yet draggable, make it draggable
-            if (allowInteraction) {
-                if (!this._draggable) {
-                    this.actor.reactive = true;
-                    this._draggable = DND.makeDraggable(this.actor);
-                    this._dragBeginId = this._draggable.connect('drag-begin', this._onDragBegin.bind(this));
-                    this._dragEndId = this._draggable.connect('drag-end', this._onDragEnd.bind(this));
-                }
-            } else {
-                // To disable, we make the actor non-reactive.
-                // We don't remove the draggable instance as it's bound to the actor,
-                // but reactivity controls the mouse events.
-                this.actor.reactive = false;
+            if (allowInteraction && !this._draggable) {
+                this._draggable = DND.makeDraggable(this.actor);
+                this._dragBeginId = this._draggable.connect('drag-begin', this._onDragBegin.bind(this));
+                this._dragEndId = this._draggable.connect('drag-end', this._onDragEnd.bind(this));
             }
+
+            // Explode on click uses the button release, so a drag is not a click
+            if (explodeOnClick) {
+                if (!this._clickHandlerId) {
+                    this._clickHandlerId = this.actor.connect('button-release-event', this._onClicked.bind(this));
+                }
+            } else if (this._clickHandlerId) {
+                this.actor.disconnect(this._clickHandlerId);
+                this._clickHandlerId = null;
+            }
+        }
+
+        /**
+         * Left click while "Death by Click" is on: splat and respawn.
+         * Ignored right after a drag, and while the character is immune.
+         */
+        _onClicked(actor, event) {
+            if (event.get_button() !== Clutter.BUTTON_PRIMARY) return Clutter.EVENT_PROPAGATE;
+            if (this._state === State.DRAGGING || this._dragOverlay) return Clutter.EVENT_STOP;
+            if (this._lastDragEndTime && (Date.now() - this._lastDragEndTime) < 300) return Clutter.EVENT_STOP;
+            if (this._godMode || this._isSplatted) return Clutter.EVENT_STOP;
+
+            this._splat(0);
+            return Clutter.EVENT_STOP;
+        }
+
+        /**
+         * Particle splat, then the character comes back from the top shortly after.
+         * fallHeight is 0 for a click (particles fly in all directions).
+         */
+        _splat(fallHeight) {
+            this._isSplatted = true;
+            this._createSplatEffect(fallHeight);
+            this.actor.visible = false;
+
+            this._splatTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
+                this._splatTimeoutId = null;
+                if (this.actor) {
+                    this.actor.visible = true;
+                    this._respawn();
+                }
+                return GLib.SOURCE_REMOVE;
+            });
         }
 
         _onDragBegin() {
@@ -333,6 +380,11 @@ export const Gnomelet = GObject.registerClass(
             // Now that the drag flow is complete and dnd.js is satisfied, 
             // put the actor back in the correct layer (which might be uiGroup).
             this._resetLayer();
+
+            // A click right after a drag must not count; a drop from high up can splat
+            this._lastDragEndTime = Date.now();
+            this._fallStartY = this._y;
+            this._skipSplat = false;
         }
 
         /**
@@ -544,6 +596,21 @@ export const Gnomelet = GObject.registerClass(
                         this._vy = 0;
                         onGround = true;
                     }
+                }
+            }
+
+            // --- Fall tracking and "Death by Fall" ---
+            if ((this._state === State.FALLING || this._state === State.JUMPING) && this._vy >= 0 && this._fallStartY === null) {
+                this._fallStartY = this._y;
+            }
+            if (onGround) {
+                let fallHeight = (this._fallStartY === null) ? 0 : this._y - this._fallStartY;
+                let immune = this._skipSplat || this._godMode || this._isSplatted;
+                this._fallStartY = null;
+                this._skipSplat = false;
+                if (!immune && this._settings.get_boolean('death-by-high-falls') && fallHeight > global.stage.height * 0.5) {
+                    this._splat(fallHeight);
+                    return;
                 }
             }
 
@@ -809,6 +876,19 @@ export const Gnomelet = GObject.registerClass(
             this._vx = 0;
             this._vy = 0;
             this._state = State.FALLING;
+            this._fallStartY = null;
+            this._isSplatted = false;
+            this._skipSplat = true; // the drop from the top is not a deadly fall
+
+            // Short immunity so a fresh respawn can't be splatted or exploded at once
+            this._godMode = true;
+            if (this._godModeTimeoutId) GLib.source_remove(this._godModeTimeoutId);
+            this._godModeTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2000, () => {
+                this._godMode = false;
+                this._godModeTimeoutId = null;
+                return GLib.SOURCE_REMOVE;
+            });
+
             this._resetLayer();
         }
 
@@ -891,10 +971,121 @@ export const Gnomelet = GObject.registerClass(
         }
 
         /**
+         * Particle splat at the character's feet. Effect by marcomilone
+         * (marcomilone/gnomelets). fallHeight scales the burst for falls;
+         * 0 (a click) sends particles in all directions.
+         */
+        _createSplatEffect(fallHeight) {
+            try {
+                const settingsScale = this._settings.get_int('gnomelet-scale');
+                const PARTICLE_SIZE = Math.max(2, Math.floor(settingsScale / 10));
+                const RED_SHADES = [
+                    '#FF0000', '#FF1744', '#FF5252', '#EF5350', '#E53935',
+                    '#D32F2F', '#C62828', '#B71C1C', '#8B0000'
+                ];
+
+                let parent = this.actor.get_parent() || Main.layoutManager.uiGroup;
+
+                // All particles spawn at the base (feet) of the character
+                const baseX = this._x + this._displayW / 2;
+                const baseY = this._y + this._displayH;
+
+                const burstCount = 5;
+                const particlesPerBurst = 10;
+
+                const createParticle = (angle, speed) => {
+                    let size = PARTICLE_SIZE + Math.floor(Math.random() * 5);
+                    let colorStr = RED_SHADES[Math.floor(Math.random() * RED_SHADES.length)];
+                    let particle = new St.Widget({
+                        width: size,
+                        height: size,
+                        style: 'background-color: ' + colorStr + '; border-radius: ' + Math.min(3, Math.floor(size / 2)) + 'px;',
+                        x: baseX - (size / 2),
+                        y: baseY - (size / 2),
+                        visible: true,
+                        reactive: false,
+                        opacity: 220,
+                    });
+                    parent.add_child(particle);
+
+                    let vx = Math.cos(angle) * speed * (0.8 + Math.random() * 0.6);
+                    let vy = Math.sin(angle) * speed * (0.7 + Math.random() * 0.5) - 2;
+
+                    // Higher falls splash harder
+                    if (fallHeight !== 0)
+                        vy = vy * fallHeight / global.stage.height * 1.5;
+
+                    let reachedGround = false;
+                    let fadeElapsed = 0;
+                    let fadeDuration = 600 + Math.floor(Math.random() * 800);
+                    let safetyMax = 4000;
+                    let lifetime = 0;
+
+                    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
+                        lifetime += 16;
+                        if (lifetime > safetyMax) {
+                            particle.destroy();
+                            return GLib.SOURCE_REMOVE;
+                        }
+
+                        if (!reachedGround) {
+                            particle.x += vx;
+                            vy += GRAVITY * 0.18;
+                            particle.y += vy;
+                            vx *= 0.98;
+                            if (particle.y >= baseY - (size / 2)) {
+                                reachedGround = true;
+                                particle.y = baseY - (size / 2);
+                            }
+                        } else {
+                            fadeElapsed += 16;
+                            particle.opacity = Math.max(0, 220 * (1 - (fadeElapsed / fadeDuration)));
+                            particle.x += vx;
+                            vx *= 0.94;
+                            if (particle.opacity <= 5) {
+                                particle.destroy();
+                                return GLib.SOURCE_REMOVE;
+                            }
+                        }
+                        return GLib.SOURCE_CONTINUE;
+                    });
+                };
+
+                // Staggered bursts for a richer effect
+                for (let burst = 0; burst < burstCount; burst++) {
+                    GLib.timeout_add(GLib.PRIORITY_DEFAULT, burst * 40, () => {
+                        for (let i = 0; i < particlesPerBurst; i++) {
+                            let angle = (Math.PI * 2 * i) / particlesPerBurst + (Math.random() - 0.5) * 0.4;
+                            let speed = 3 + Math.random() * 4;
+                            if (fallHeight === 0) angle = Math.random() * Math.PI * 2;
+                            createParticle(angle, speed);
+                        }
+                        return GLib.SOURCE_REMOVE;
+                    });
+                }
+            } catch (e) {
+                console.error('[Gnomelets] splat effect failed: ' + e.message);
+            }
+        }
+
+        /**
          * Removes the actor and cleans up references.
          */
         destroy() {
             if (this._menu) this._menu.close();
+
+            if (this._godModeTimeoutId) {
+                GLib.source_remove(this._godModeTimeoutId);
+                this._godModeTimeoutId = null;
+            }
+            if (this._splatTimeoutId) {
+                GLib.source_remove(this._splatTimeoutId);
+                this._splatTimeoutId = null;
+            }
+            if (this._clickHandlerId && this.actor) {
+                this.actor.disconnect(this._clickHandlerId);
+                this._clickHandlerId = null;
+            }
 
             if (this._draggable) {
                 if (this._dragBeginId) this._draggable.disconnect(this._dragBeginId);

@@ -106,6 +106,16 @@
       <summary>Run Speed</summary>
       <description>Horizontal pixels per tick while running.</description>
     </key>
+    <key name="death-by-high-falls" type="b">
+      <default>false</default>
+      <summary>Death by High Falls</summary>
+      <description>If true, gnomelets splat with a particle burst when they land after falling more than half the screen height.</description>
+    </key>
+    <key name="explode-on-click" type="b">
+      <default>false</default>
+      <summary>Explode on Click</summary>
+      <description>If true, gnomelets splat with a particle burst when left-clicked, then respawn.</description>
+    </key>
     <key name="jump-power" type="i">
       <default>20</default>
       <summary>Jump Power</summary>

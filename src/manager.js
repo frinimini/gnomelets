@@ -214,7 +214,7 @@ export const GnomeletManager = GObject.registerClass(
                 this._hardReset();
             } else if (key === 'is-enabled') {
                 this._updateEnabledState();
-            } else if (key === 'allow-interaction') {
+            } else if (key === 'allow-interaction' || key === 'explode-on-click') {
                 this._updateInteractions();
             } else if (key === 'jump-power') {
                 this._updateJumpPower();
