@@ -71,6 +71,11 @@
       <summary>Allow Interaction</summary>
       <description>If true, gnomelets can be dragged with the mouse.</description>
     </key>
+    <key name="smooth-motion" type="b">
+      <default>true</default>
+      <summary>Smooth Motion</summary>
+      <description>If true, characters glide between logic updates, so movement is drawn at the display refresh rate (60, 120 FPS or higher). If false, they move in 20 steps per second.</description>
+    </key>
     <key name="pet-interactions" type="b">
       <default>true</default>
       <summary>Pet Interactions</summary>

@@ -41,8 +41,8 @@ export const Gnomelet = GObject.registerClass(
             this._settings = settings;
             this._resourceProvider = resourceProvider;
             this._openPrefs = openPrefs;
-            // Doom pack characters glide between the 20 Hz ticks; regular ones jump per tick
-            this._smoothMotion = DOOM_TYPES.includes(typeName);
+            // Pack characters always glide between the 20 Hz ticks; the rest follow the setting
+            this._alwaysSmooth = DOOM_TYPES.includes(typeName);
 
             // --- State Initialization ---
             this._state = State.FALLING;
@@ -1035,7 +1035,8 @@ export const Gnomelet = GObject.registerClass(
 
         /** Places the actor; Doom characters glide between ticks unless `snap`. */
         _placeActor(snap = false) {
-            if (this._smoothMotion) {
+            // Gliding is drawn by the compositor at the display's refresh rate (60, 120 Hz...)
+            if (this._alwaysSmooth || this._settings.get_boolean('smooth-motion')) {
                 placeActor(this.actor, Math.floor(this._x), Math.floor(this._y), snap);
             } else {
                 this.actor.set_position(Math.floor(this._x), Math.floor(this._y));

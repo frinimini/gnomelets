@@ -98,6 +98,7 @@ You can customize your experience via the extension settings:
 *   **In Front of Maximized**: Choose whether gnomelets walk in front of your windows or behind them. Use **Partial** or **Disallow** for a "distraction-free" experience: Partial intelligently hides gnomelets only when a maximized (or full-screen) window is focused, while Disallow keeps them hidden behind maximized/full-screen windows.
 *   **In Front of Dock** and **Dock Support**: Explicitly select "Dash to Dock (Ubuntu Dock)", "Dash to Panel", or "None" to optimize interaction, and choose whether gnomelets are drawn in front of or behind the dock.
 *   **Allow Interaction**: Enable or disable dragging gnomelets with your mouse and the right-click menu.
+*   **Smooth Motion (60 / 120 FPS)**: Draw movement at your display's refresh rate (on by default). Speeds stay the same; off moves characters in 20 steps per second.
 *   **Pet Interactions**: Let characters chase, fight, give gifts, steal and bow when they meet (on by default).
 *   **Wrap Around Screen Edges**: Reappear on the opposite side when walking off the screen (on by default).
 *   **Behavior Probabilities**: The chance of walking, running, idling and sleeping, plus the running speed.
