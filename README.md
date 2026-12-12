@@ -33,6 +33,14 @@ You can customize your experience via the extension settings:
 *   **Jump Power**: Configure the vertical jump strength to make gnomelets hop higher or lower.
 *   **Spawn Offset from Top**: Customize the vertical offset from the top of the screen where gnomelets spawn.
 
+## Claude Agent Pet (optional, off by default)
+
+An interactive pet (folder `images/Claude`) that lives alongside the regular gnomelets and can react to your Claude session. It comes from [raghavburtony-creator/gnomelets](https://github.com/raghavburtony-creator/gnomelets). Set **Number of Claude Pets** (0 to 5) in the preferences to spawn it; the default is 0.
+
+*   **Click**: a happy hop with sparkles and a speech bubble. **Hold and move**: drag and toss it. **Right click**: menu with *Ask Claude...*, *Spawn Claude Pet*, *Dismiss Pet* and *Focus Mode*.
+*   **Enable Claude Chat** (off by default): double-click opens a prompt bubble. The text is run as `claude -p "<text>"` in your home directory, without a shell, with a 120 second timeout and the CLI's own permission model (never `--dangerously-skip-permissions`).
+*   **Sync With Claude Session**: any tool (for example a Claude Code hook) can set the pet's mood by writing `{"state":"typing","message":"Running tests..."}` to `/tmp/gnomelets-claude-state.json`. `state` is one of `thinking`, `typing`, `done`, `error`. The file is only read when it is a regular file owned by you, up to 8 KiB, and the message is shown as plain text capped at 200 characters.
+
 ## Adding Custom Characters
 
 Want to add your own character? It's easy!

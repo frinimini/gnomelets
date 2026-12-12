@@ -11,8 +11,19 @@ export const State = {
     DRAGGING: 'DRAGGING',
     SLEEP: 'SLEEP',
     CHASING: 'CHASING',
-    FLEEING: 'FLEEING'
+    FLEEING: 'FLEEING',
+    // Extended poses used by the Claude pet (never produced by plain gnomelets)
+    SIT: 'SIT',
+    CLIMB: 'CLIMB',
+    TYPING: 'TYPING',
+    THINKING: 'THINKING',
+    HAPPY: 'HAPPY',
+    SLEEPING: 'SLEEPING',
+    ERROR: 'ERROR'
 };
+
+export const CLAUDE_MAX_PETS = 5;
+export const CLAUDE_STATE_FILE = '/tmp/gnomelets-claude-state.json';
 
 // Chase interactions (rules from ki11e6/gnomelets): which species chase which.
 // Keys and values are character folder names. Every cat behaves like Kitten
