@@ -234,17 +234,18 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         interactionRow.add_suffix(interactionSwitch);
         group.add(interactionRow);
 
-        // Smooth Motion
-        const smoothRow = new Adw.ActionRow({
-            title: 'Smooth Motion (60 / 120 FPS)',
-            subtitle: 'Move at your display refresh rate; off moves in 20 steps per second',
+        // Motion frame rate
+        const fpsValues = [30, 60, 120];
+        const fpsRow = new Adw.ComboRow({
+            title: 'Motion Frame Rate',
+            subtitle: 'How smoothly characters move; speeds stay the same',
+            model: new Gtk.StringList({ strings: ['30 FPS', '60 FPS', '120 FPS'] }),
         });
-        const smoothSwitch = new Gtk.Switch({
-            valign: Gtk.Align.CENTER,
+        fpsRow.set_selected(Math.max(0, fpsValues.indexOf(settings.get_int('motion-fps'))));
+        fpsRow.connect('notify::selected', () => {
+            settings.set_int('motion-fps', fpsValues[fpsRow.get_selected()]);
         });
-        settings.bind('smooth-motion', smoothSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
-        smoothRow.add_suffix(smoothSwitch);
-        group.add(smoothRow);
+        group.add(fpsRow);
 
         // Pet Interactions (chase system by ki11e6/gnomelets)
         const petRow = new Adw.ActionRow({

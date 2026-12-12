@@ -10,7 +10,7 @@ This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the 
 
 ### Added
 
-- **Smooth Motion** switch: movement is drawn at the display refresh rate (60, 120 FPS or higher), on by default.
+- **Motion Frame Rate** option (30, 60 or 120 FPS, default 60): characters are moved smoothly between logic updates at the chosen rate.
 - Calm companions Mochi, Sprout and Pebble, with picked-up, sleepy, waking and landing animations.
 
 ## 2.0.0
