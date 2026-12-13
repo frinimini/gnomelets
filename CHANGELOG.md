@@ -41,7 +41,7 @@ First release of this fork. It starts from upstream `dbc36b0` (GNOME Shell 45 to
 - **Death by High Falls and Death by Click**, with a particle splat effect, both off by default (marcomilone).
 - **Pet interactions:** chase and flee between species (ki11e6), and fight, gift, steal and present acts (arunpravinnn), with one on/off switch. The new cats and Bunny take part.
 - **Claude Agent Pet**, off by default: click, drag, toss, a right-click menu, optional chat through the local `claude` CLI, and mood changes from a state file (raghavburtony-creator).
-- **Doom Pack**, off by default, with a switch for each feature: combat, portals from new windows, window reactions, cursor reactions and pet companions. It adds the Doom Slayer (classic and Eternal), Imp, Imp2, Cacodemon, Lost Soul, Pinky and Daisy, an `animations.json` manifest for any number of frames, the sprite rigs and render scripts in `tools/doom`, and unit tests (carlosbrito92). The Doom characters are unofficial fan art.
+- **Doom Pack**, off by default, with a switch for each feature: combat, portals from new windows, window reactions, cursor reactions and pet companions. It adds the Doom Slayer (classic and Eternal), Imp, Imp2, Cacodemon, Lost Soul, Pinky and Daisy, an `animations.json` manifest for any number of frames, and unit tests (carlosbrito92). The Doom characters are unofficial fan art.
 - **Ports** in `ports/`: a macOS menu-bar app (Peter Atef) and a KDE Plasma 6 KWin script (carlosbrito92). They are separate apps and were not built or run here.
 - **Development tooling:** `scripts/dev.sh` runs the extension in a nested GNOME Shell, so Wayland needs no logout; `CREDITS.md`, this changelog and an extended README.
 
