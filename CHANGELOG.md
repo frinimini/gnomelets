@@ -6,7 +6,7 @@ This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the 
 
 ### Changed
 
-- Redrew the seven new characters as detailed vector art (smooth shaded fur, feathers and wool, glossy eyes, soft shadows) with a proper 44-frame pose set each: walk, run, idle fidgets, drowsy-then-asleep with breathing, wake-up stretch, being picked up (hanging by the scruff or flapping), jump, fall and a squash-and-stretch landing. The fox, lamb and raccoon move on four legs, the chick, duck and owl waddle upright, and the frog hops.
+- Redrew every character made for this fork (Marlow, Pip, Clover, Hoot, Pocket, Ripple, Dumpling, Mochi, Sprout, Pebble and the garden characters) in chunky pixel art with a dark outline and a limited palette, to match the Kitten. The seven critters were rebuilt with smaller heads and small eyes and keep a 44-frame pose set each (walk, run, idle, sleep with breathing, wake, picked up, jump, fall, landing). Every character's canvas was also resized so its on-screen size is consistent: cats, fox and lamb largest, small animals and bugs smaller.
 - Retired Tuxedo Cat, Tux, Squirrel, Mouse, Guybrush, Bunny and Black Kitten. Seven new original characters (Marlow the fox, Pip the chick, Clover the lamb, Hoot the owl, Pocket the raccoon cub, Ripple the frog and Dumpling the duck) take over their roles in the chase, gift, steal and bow interactions. This also drops the Guybrush artwork, which had no known license.
 
 - The Garden Pack is no longer a separate pack: the garden characters are regular characters in the list, and their skills (combat, portals, window and cursor reactions, pet companions) are switches under **Behavior**. The pack switch is gone and the Packs tab is now **Claude Pet**.
