@@ -101,6 +101,12 @@ export const Cacodemon = GObject.registerClass(
                 return;
             }
 
+            // Being dragged: the drag moves the actor, so do not float, steer or reparent it
+            if (this._state === State.DRAGGING) {
+                this._updateAnimation();
+                return;
+            }
+
             // Estado padrão é FLOATING
             if (this._state !== State.FLOATING && this._state !== State.IDLE) {
                 this._state = State.FLOATING;
@@ -127,7 +133,9 @@ export const Cacodemon = GObject.registerClass(
             // Movimento vertical senoidal — ancorado no terço superior do monitor
             const monitor = Main.layoutManager.primaryMonitor;
             const anchorY  = monitor.y + monitor.height * this._anchorFrac;
-            this._y = anchorY + Math.sin(this._floatTimer * FLOAT_FREQUENCY) * FLOAT_AMPLITUDE;
+            // After a drop, glide back up to the float height instead of snapping there
+            const floatY = anchorY + Math.sin(this._floatTimer * FLOAT_FREQUENCY) * FLOAT_AMPLITUDE;
+            this._y = Math.abs(floatY - this._y) > FLOAT_AMPLITUDE * 2 ? this._y + (floatY - this._y) * 0.12 : floatY;
 
             // IA: detectar Slayer e disparar
             const slayer = allEntities.find(e => SLAYER_TYPES.includes(e._typeName));
