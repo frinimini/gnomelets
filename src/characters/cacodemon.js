@@ -4,6 +4,8 @@ import { Gnomelet } from '../gnomelet.js';
 import {
     State,
     FLOAT_AMPLITUDE,
+    THROW_FRICTION,
+    THROW_END_SPEED,
     FLOAT_FREQUENCY,
     CACO_FOLLOW_RANGE,
     CACO_FOLLOW_STOP,
@@ -107,6 +109,19 @@ export const Cacodemon = GObject.registerClass(
                 return;
             }
 
+            // Dropped after a drag: fly off with the throw, then drift back to the float height
+            if (this._state === State.FALLING) {
+                this._state = State.FLOATING;
+                this._thrown = true;
+            }
+            if (this._thrown) {
+                this._flyThrown();
+                this._keepOnTop();
+                this._updateAnimation();
+                this._placeActor();
+                return;
+            }
+
             // Estado padrão é FLOATING
             if (this._state !== State.FLOATING && this._state !== State.IDLE) {
                 this._state = State.FLOATING;
@@ -151,15 +166,39 @@ export const Cacodemon = GObject.registerClass(
                 }
             }
 
-            // Z-order: sempre em uiGroup (flutua acima de tudo)
+            this._keepOnTop();
+
+            this._updateAnimation();
+            this._placeActor();
+        }
+
+        /** Z-order: always in uiGroup (floats above everything). */
+        _keepOnTop() {
             const parent = this.actor.get_parent();
             if (parent !== Main.layoutManager.uiGroup) {
                 if (parent) parent.remove_child(this.actor);
                 Main.layoutManager.addChrome(this.actor);
             }
+        }
 
-            this._updateAnimation();
-            this._placeActor();
+        /** One tick of a thrown flight: slows down, bounces off the screen edges, then ends. */
+        _flyThrown() {
+            const monitor = Main.layoutManager.primaryMonitor;
+            const maxX = global.stage.width - this._displayW;
+            const minY = monitor.y, maxY = monitor.y + monitor.height - this._displayH;
+            this._vx *= THROW_FRICTION;
+            this._vy *= THROW_FRICTION;
+            this._x += this._vx;
+            this._y += this._vy;
+            if (this._x < 0)    { this._x = 0;    this._vx = Math.abs(this._vx) * 0.6; }
+            if (this._x > maxX) { this._x = maxX; this._vx = -Math.abs(this._vx) * 0.6; }
+            if (this._y < minY) { this._y = minY; this._vy = Math.abs(this._vy) * 0.6; }
+            if (this._y > maxY) { this._y = maxY; this._vy = -Math.abs(this._vy) * 0.6; }
+            if (Math.abs(this._vx) > 0.2) this._velX = this._vx;
+            if (Math.hypot(this._vx, this._vy) < THROW_END_SPEED) {
+                this._thrown = false;
+                this._floatSpeedX = (this._velX >= 0 ? 1 : -1) * Math.abs(this._floatSpeedX);
+            }
         }
 
         _fire(allEntities) {

@@ -53,6 +53,8 @@ export const IMP_WALK_SPEED = 4;            // px/tick
 export const IMP_CHASE_SPEED = 6;           // px/tick
 export const SLAYER_CHASE_SPEED = 7;        // px/tick
 export const FLOAT_AMPLITUDE = 30;          // px: vertical sway of floating characters
+export const THROW_FRICTION = 0.92;         // speed kept each tick by a thrown floating character
+export const THROW_END_SPEED = 1.2;         // px/tick: below this a thrown floater goes back to floating
 export const FLOAT_FREQUENCY = 0.05;        // rad/tick
 
 export const CLAUDE_MAX_PETS = 5;
