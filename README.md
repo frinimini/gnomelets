@@ -68,19 +68,18 @@ Then restart GNOME Shell as above. `scripts/install.sh --zip` and `scripts/pack.
 
 ## Characters
 
-Twelve characters ship with the extension, plus the calm companions, the garden characters and the optional Claude pet. Tick the ones you want in the settings; with several ticked they spawn evenly.
+Over twenty characters ship with the extension, plus your own and the optional Claude pet. Tick the ones you want in the settings; with several ticked they spawn evenly.
 
 ![All characters](docs/characters.png)
 
-The images are made from the extension's own art. Guybrush is left out because its artwork has no known license.
+The images are made from the extension's own art.
 
 | Character | Notes | Source |
 | --- | --- | --- |
-| Santa, Tux, Kitten, Puppy, Mouse, Squirrel | The original characters | ihpled/gnomelets |
-| Bunny | | Amgad Ezzat |
-| Black Kitten | | 6MA-606 |
-| Siamese Kitten, Tuxedo Cat | | Peter Atef |
-| Guybrush | Unofficial fan art, no known license for the artwork; see [CREDITS.md](CREDITS.md) | marcomilone |
+| Santa, Kitten, Puppy | The original characters | ihpled/gnomelets |
+| Siamese Kitten | | Peter Atef |
+| Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps, reactions to being picked up | original, this fork |
+| Marlow, Pip, Clover, Hoot, Pocket, Ripple, Dumpling | A fox, chick, lamb, owl, raccoon cub, frog and duck, with the same calm moves | original, this fork |
 | Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps, reactions to being picked up | original, this fork |
 | Claude | Optional pet, not in the list; set *Number of Claude Pets* | raghavburtony-creator |
 | Thimble, Thornling, Nimbus and more | The garden characters, with playful skills (see below) | original art, this fork; skills engine by carlosbrito92 |
@@ -101,11 +100,11 @@ The preferences window has five tabs and a search button.
 
 When two characters meet, they react. Chases come from [ki11e6](https://github.com/ki11e6/gnomelets) and the other acts from [arunpravinnn](https://github.com/arunpravinnn/gnomelets).
 
-*   **Chase**: Kittens and the other cats chase Mice, Squirrels and Bunnies, and Puppies chase cats, Squirrels and Bunnies. The chaser runs at 1.5 times walking speed and the prey flees at 2 times. A chase ends after about 5 seconds, when they get 400 px apart, or when either one is dragged or falls off an edge.
+*   **Chase**: Kittens, Marlow and the other cats chase Pip, Clover and Ripple, Puppies chase the cats, Clover and Ripple, and Pocket chases Ripple. The chaser runs at 1.5 times walking speed and the prey flees at 2 times. A chase ends after about 5 seconds, when they get 400 px apart, or when either one is dragged or falls off an edge.
 *   **Fight**: A cat and a Puppy that meet face each other and shake.
-*   **Gift**: Santa bobs down and the receiver (a cat, Puppy, Tux or Bunny) bounces happily.
-*   **Steal**: A Squirrel creeps up on Santa, who shakes in surprise.
-*   **Present**: Tux stands tall and a Mouse, Squirrel or Bunny bows.
+*   **Gift**: Santa bobs down and the receiver (a cat, Puppy, Hoot, Clover or Dumpling) bounces happily.
+*   **Steal**: Pocket creeps up on Santa, who shakes in surprise.
+*   **Present**: Hoot stands tall and Pip, Pocket or Dumpling bows.
 
 Acts last about 6 seconds, and a character waits about 9 seconds before taking part in another. Characters held still with *Stay Idle* do not take part. The rules are tables at the top of `src/utils.js`, so adding a character to them is one line.
 
@@ -206,7 +205,7 @@ Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip
 
 ## License and credits
 
-GPL-3.0, the same as upstream (see [LICENSE](LICENSE)). This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); the original work remains copyright of its authors, and modifications in this fork are Copyright (C) 2026 frinimini. [CREDITS.md](CREDITS.md) lists the original authors, each merged contribution with a link to the fork it came from, and the notice for third-party artwork: Guybrush (the artwork has no known license). The garden characters and calm companion art is original to this fork. The changes are in [CHANGELOG.md](CHANGELOG.md).
+GPL-3.0, the same as upstream (see [LICENSE](LICENSE)). This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); the original work remains copyright of its authors, and modifications in this fork are Copyright (C) 2026 frinimini. [CREDITS.md](CREDITS.md) lists the original authors, and each merged contribution with a link to the fork it came from. The art of the calm companions, the critters and the garden characters is original to this fork. The changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 <p align="center"><sub>Created with ❤️ for the GNOME community.</sub></p>

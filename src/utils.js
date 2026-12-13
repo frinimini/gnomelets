@@ -61,13 +61,14 @@ export const CLAUDE_MAX_PETS = 5;
 export const CLAUDE_STATE_FILE = '/tmp/gnomelets-claude-state.json';
 
 // Chase interactions (rules from ki11e6/gnomelets): which species chase which.
-// Keys and values are character folder names. Every cat behaves like Kitten
-// and chases the Bunny too; the Puppy chases all cats, the Squirrel and the Bunny.
-const CATS = ['Kitten', 'Black Kitten', 'Siamese Kitten', 'Tuxedo Cat'];
+// Keys and values are character folder names. Every cat (and the fox, Marlow) chases
+// the chick, the lamb and the frog; the Puppy chases all of them too, and Pocket
+// the raccoon chases the frog.
+const CATS = ['Kitten', 'Siamese Kitten', 'Marlow'];
 export const CHASE_MATRIX = {
-    ...Object.fromEntries(CATS.map(cat => [cat, ['Mouse', 'Squirrel', 'Bunny']])),
-    'Puppy': [...CATS, 'Squirrel', 'Bunny'],
-    'Squirrel': ['Mouse']
+    ...Object.fromEntries(CATS.map(cat => [cat, ['Pip', 'Clover', 'Ripple']])),
+    'Puppy': [...CATS, 'Clover', 'Ripple'],
+    'Pocket': ['Ripple']
 };
 
 export const CHASE_SPEED_MULTIPLIER = 1.5;   // chaser speed relative to walking
@@ -82,12 +83,12 @@ export const CHASE_MAX_DURATION_TICKS = 100; // 5 seconds at 20 ticks per second
 //   gift    the giver bobs, the receiver bounces happily
 //   steal   the thief creeps up on the victim, who shakes in surprise
 //   present the presenter stands tall, the receiver bows
-const SOCIAL_CATS = ['Kitten', 'Black Kitten', 'Siamese Kitten', 'Tuxedo Cat'];
+const SOCIAL_CATS = ['Kitten', 'Siamese Kitten', 'Marlow'];
 export const SOCIAL_RULES = [
     ...SOCIAL_CATS.map(cat => ({ initiator: cat, receiver: 'Puppy', behaviour: 'fight' })),
-    { initiator: 'Squirrel', receiver: 'Santa', behaviour: 'steal' },
-    ...[...SOCIAL_CATS, 'Puppy', 'Tux', 'Bunny'].map(t => ({ initiator: 'Santa', receiver: t, behaviour: 'gift' })),
-    ...['Mouse', 'Squirrel', 'Bunny'].map(t => ({ initiator: 'Tux', receiver: t, behaviour: 'present' })),
+    { initiator: 'Pocket', receiver: 'Santa', behaviour: 'steal' },
+    ...[...SOCIAL_CATS, 'Puppy', 'Hoot', 'Clover', 'Dumpling'].map(t => ({ initiator: 'Santa', receiver: t, behaviour: 'gift' })),
+    ...['Pip', 'Pocket', 'Dumpling'].map(t => ({ initiator: 'Hoot', receiver: t, behaviour: 'present' })),
 ];
 export const SOCIAL_TRIGGER_DISTANCE = 80;   // px between centres, side to side
 export const SOCIAL_DURATION_TICKS = 120;    // 6 seconds

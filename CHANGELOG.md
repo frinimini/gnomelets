@@ -6,6 +6,8 @@ This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the 
 
 ### Changed
 
+- Retired Tuxedo Cat, Tux, Squirrel, Mouse, Guybrush, Bunny and Black Kitten. Seven new original characters (Marlow the fox, Pip the chick, Clover the lamb, Hoot the owl, Pocket the raccoon cub, Ripple the frog and Dumpling the duck) take over their roles in the chase, gift, steal and bow interactions. This also drops the Guybrush artwork, which had no known license.
+
 - The Garden Pack is no longer a separate pack: the garden characters are regular characters in the list, and their skills (combat, portals, window and cursor reactions, pet companions) are switches under **Behavior**. The pack switch is gone and the Packs tab is now **Claude Pet**.
 
 ## 2.1.1

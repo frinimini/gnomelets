@@ -80,7 +80,7 @@
     <key name="pet-interactions" type="b">
       <default>true</default>
       <summary>Pet Interactions</summary>
-      <description>If true, characters interact when they meet: they chase, fight, give gifts, steal and bow (a Kitten chases a Mouse, Santa gives a gift to a Puppy, for example).</description>
+      <description>If true, characters interact when they meet: they chase, fight, give gifts, steal and bow (a Kitten chases a Pip, Santa gives a gift to a Puppy, for example).</description>
     </key>
     <key name="wrap-edges" type="b">
       <default>true</default>
