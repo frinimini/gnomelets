@@ -2,6 +2,12 @@
 
 This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the features of the community forks. Each entry names whose work it is; the full list with fork links is in [CREDITS.md](CREDITS.md). The code is GPL-3.0, with the exception of the Guybrush artwork (see CREDITS.md).
 
+## 2.2.1 (2026-12-13)
+
+### Changed
+
+- The ladybug (Dot) is redrawn with a spotted shaded shell, a white face patch with a bold eye, antennae, legs that step and wings that open when it jumps. Same animations as before.
+
 ## 2.2.0 (2026-12-13)
 
 ### Added
