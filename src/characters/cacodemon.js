@@ -147,10 +147,9 @@ export const Cacodemon = GObject.registerClass(
 
             // Movimento vertical senoidal — ancorado no terço superior do monitor
             const monitor = Main.layoutManager.primaryMonitor;
-            const anchorY  = monitor.y + monitor.height * this._anchorFrac;
-            // After a drop, glide back up to the float height instead of snapping there
-            const floatY = anchorY + Math.sin(this._floatTimer * FLOAT_FREQUENCY) * FLOAT_AMPLITUDE;
-            this._y = Math.abs(floatY - this._y) > FLOAT_AMPLITUDE * 2 ? this._y + (floatY - this._y) * 0.12 : floatY;
+            // A thrown or dropped floater keeps floating around where it landed
+            const anchorY  = this._anchorY ?? monitor.y + monitor.height * this._anchorFrac;
+            this._y = anchorY + Math.sin(this._floatTimer * FLOAT_FREQUENCY) * FLOAT_AMPLITUDE;
 
             // IA: detectar Slayer e disparar
             const slayer = allEntities.find(e => SLAYER_TYPES.includes(e._typeName));
@@ -197,6 +196,8 @@ export const Cacodemon = GObject.registerClass(
             if (Math.abs(this._vx) > 0.2) this._velX = this._vx;
             if (Math.hypot(this._vx, this._vy) < THROW_END_SPEED) {
                 this._thrown = false;
+                // Float around the spot where it came to rest, not back at the usual height
+                this._anchorY = this._y - Math.sin(this._floatTimer * FLOAT_FREQUENCY) * FLOAT_AMPLITUDE;
                 this._floatSpeedX = (this._velX >= 0 ? 1 : -1) * Math.abs(this._floatSpeedX);
             }
         }
