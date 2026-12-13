@@ -2,6 +2,12 @@
 
 This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the features of the community forks. Each entry names whose work it is; the full list with fork links is in [CREDITS.md](CREDITS.md). The code is GPL-3.0, with the exception of the Guybrush artwork (see CREDITS.md).
 
+## 2.1.1
+
+### Changed
+
+- Reorganized README with a character gallery and walk preview. The extension code is the same as 2.1.0.
+
 ## 2.1.0
 
 ### Changed

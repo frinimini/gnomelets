@@ -192,7 +192,7 @@ Notes:
 
 - Messages like `Launching DING process` (Desktop Icons NG restarting) and `ibusCandidatePopup.js ... already disposed` come from GNOME Shell and other extensions in the test window, not from Gnomelets.
 - `currentMonitor is null` errors appear only if the nested shell runs with no visible window; run `scripts/dev.sh` from a terminal inside your desktop session.
-- `src/metadata.json` uses a high version number (2100 for 2.1.0) on purpose. GNOME Shell updates extensions from extensions.gnome.org by UUID when its published version is higher than the installed one, which silently replaced the dev copy with the published release at the next shell start. If the installed extension ever looks like old code, check `grep version ~/.local/share/gnome-shell/extensions/gnomelets@mcast.gnomext.com/metadata.json` and re-run `scripts/install.sh`. Keep this number above the published release when you bump versions.
+- `src/metadata.json` uses a high version number (2101 for 2.1.1) on purpose. GNOME Shell updates extensions from extensions.gnome.org by UUID when its published version is higher than the installed one, which silently replaced the dev copy with the published release at the next shell start. If the installed extension ever looks like old code, check `grep version ~/.local/share/gnome-shell/extensions/gnomelets@mcast.gnomext.com/metadata.json` and re-run `scripts/install.sh`. Keep this number above the published release when you bump versions.
 - The nested shell reads your real settings when it starts, so set options before launching it. Changes you make in its preferences carry over to your normal session.
 
 Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip` / `scripts/pack.sh` build a zip package in `temp/`.
