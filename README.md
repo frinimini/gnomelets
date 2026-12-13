@@ -79,7 +79,7 @@ The images are made from the extension's own art.
 | Santa, Kitten, Puppy | The original characters | ihpled/gnomelets |
 | Siamese Kitten | | Peter Atef |
 | Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps, reactions to being picked up | original, this fork |
-| Marlow, Pip, Clover, Hoot, Pocket, Ripple, Dumpling | A fox, chick, lamb, owl, raccoon cub, frog and duck, with the same calm moves | original, this fork |
+| Marlow, Pip, Clover, Hoot, Pocket, Ripple, Dumpling | A fox, chick, lamb, owl, raccoon cub, frog and duck: detailed vector art with walk, run, nap, pick-up, jump, fall and landing poses | original, this fork |
 | Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps, reactions to being picked up | original, this fork |
 | Claude | Optional pet, not in the list; set *Number of Claude Pets* | raghavburtony-creator |
 | Thimble, Thornling, Nimbus and more | The garden characters, with playful skills (see below) | original art, this fork; skills engine by carlosbrito92 |
