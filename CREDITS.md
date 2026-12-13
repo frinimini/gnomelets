@@ -17,14 +17,14 @@ Each item was taken from the contributor's own fork. Their commits are kept with
 | ki11e6 | [ki11e6/gnomelets](https://github.com/ki11e6/gnomelets) | Chase and flee between species (the base of our pet interactions) |
 | raghavburtony-creator | [raghavburtony-creator/gnomelets](https://github.com/raghavburtony-creator/gnomelets) | Claude Agent Pet (chat, session-state sync, extended frames and Claude sprites) |
 | arunpravinnn | [arunpravinnn/gnomelets](https://github.com/arunpravinnn/gnomelets) | Social behaviors between characters: fight, gift, steal and present |
-| carlosbrito92 | [carlosbrito92/doomelets](https://github.com/carlosbrito92/doomelets) | The pack engine: `animations.json` manifests, combat, projectiles, portals, cursor and window reactions, unit tests, and the KDE Plasma (KWin) port in `ports/kwin` |
+| carlosbrito92 | [carlosbrito92/doomelets](https://github.com/carlosbrito92/doomelets) | The skills engine behind the garden characters (thank you!): `animations.json` manifests, combat, projectiles, portals, cursor and window reactions, unit tests, and the KDE Plasma (KWin) port in `ports/kwin` |
 | marcomilone (commits as gromish) | [marcomilone/gnomelets](https://github.com/marcomilone/gnomelets) | Death by high falls, explode on click, and the particle splat effect; the Guybrush character (artwork not by marcomilone, see the notice below) |
 
 This table grows as more fork features are merged.
 
-## Garden Pack characters
+## Garden characters
 
-Thimble, Thimble Dusk, Thornling, Puffweed, Nimbus, Glim, Truffle and Dot are original characters drawn for this fork by frinimini with Claude. They replace the artwork that came with the engine and are shared under the project's GPL-3.0.
+Thimble, Thimble Dusk, Thornling, Puffweed, Nimbus, Glim, Truffle and Dot are original characters drawn for this fork by frinimini with Claude. They replace the artwork that came with the skills engine and are shared under the project's GPL-3.0.
 
 ## Third-party artwork: Guybrush
 

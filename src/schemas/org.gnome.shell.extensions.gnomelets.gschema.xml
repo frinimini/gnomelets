@@ -137,11 +137,6 @@
       <summary>Spawn Offset from Top</summary>
       <description>The vertical offset from the top of the screen where gnomelets spawn.</description>
     </key>
-    <key name="doom-pack" type="b">
-      <default>false</default>
-      <summary>Doom Pack</summary>
-      <description>If true, the Doom characters (Doom Slayer, Imp, Cacodemon, Lost Soul, Pinky, Daisy) can be selected and appear. Off by default.</description>
-    </key>
     <key name="doom-combat" type="b">
       <default>true</default>
       <summary>Doom Combat</summary>

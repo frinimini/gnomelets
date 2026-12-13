@@ -198,14 +198,9 @@ export const GnomeletManager = GObject.registerClass(
             });
         }
 
-        /**
-         * The selected character types. The Doom characters only count while the
-         * "Doom Pack" setting is on.
-         */
+        /** The selected character types. */
         _selectedTypes() {
-            let types = this._settings.get_strv('gnomelet-type');
-            if (!this._settings.get_boolean('doom-pack'))
-                types = types.filter(t => !DOOM_TYPES.includes(t));
+            const types = this._settings.get_strv('gnomelet-type');
             return types.length > 0 ? types : ['Santa'];
         }
 
@@ -292,7 +287,7 @@ export const GnomeletManager = GObject.registerClass(
         _onSettingsChanged(settings, key) {
             if (key === 'gnomelet-count') this._updateCount();
             else if (key === 'gnomelet-scale') this._updateScale();
-            else if (key === 'gnomelet-type' || key === 'doom-pack') {
+            else if (key === 'gnomelet-type') {
                 // Trigger async load and reset
                 this._loadResourcesAndSpawn(true);
             } else if (key === 'reset-trigger') {
@@ -406,7 +401,7 @@ export const GnomeletManager = GObject.registerClass(
          * Adds or removes characters based on settings count.
          */
         _pickResource(typeName = null) {
-            if (typeName && this._resources[typeName] && this._typeAllowed(typeName)) {
+            if (typeName && this._resources[typeName]) {
                 let res = this._resources[typeName];
                 return { type: typeName, frames: res.frames, w: res.w, h: res.h };
             }
@@ -423,11 +418,6 @@ export const GnomeletManager = GObject.registerClass(
             let t = valid[Math.floor(Math.random() * valid.length)];
             let res = this._resources[t];
             return { type: t, frames: res.frames, w: res.w, h: res.h };
-        }
-
-        /** Doom characters are only allowed while the Doom Pack is on. */
-        _typeAllowed(type) {
-            return !DOOM_TYPES.includes(type) || this._settings.get_boolean('doom-pack');
         }
 
         /** Is a Slayer selected (and loaded)? */
@@ -613,10 +603,10 @@ export const GnomeletManager = GObject.registerClass(
             this._projectiles = [];
         }
 
-        // ---------- Window events and portals (Doom Pack) ----------
+        // ---------- Window events and portals (Garden characters) ----------
 
         _onWindowCreated(win) {
-            if (this._isPaused || !win || !this._settings.get_boolean('doom-pack')) return;
+            if (this._isPaused || !win) return;
             let type;
             try { type = win.get_window_type(); } catch (e) { return; }
             if (type !== Meta.WindowType.NORMAL) return;
@@ -657,7 +647,7 @@ export const GnomeletManager = GObject.registerClass(
 
         /** A window closed or minimized: whoever is near stops and looks there. */
         _onWindowGone(actor) {
-            if (this._isPaused || !actor || !this._settings.get_boolean('doom-pack')) return;
+            if (this._isPaused || !actor) return;
             try {
                 const [x, y] = actor.get_position();
                 const [w, h] = actor.get_size();

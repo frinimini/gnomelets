@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import { DOOM_TYPES, SLAYER_TYPES } from './utils.js';
+import { SLAYER_TYPES } from './utils.js';
 
 export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -20,7 +20,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         const pageChars = makePage('Characters', 'emoji-people-symbolic');
         const pageDisplay = makePage('Display', 'video-display-symbolic');
         const pageBehavior = makePage('Behavior', 'input-gaming-symbolic');
-        const pagePacks = makePage('Packs', 'applications-games-symbolic');
+        const pageClaude = makePage('Claude Pet', 'avatar-default-symbolic');
         const pageAdvanced = makePage('Advanced', 'emblem-system-symbolic');
         window.set_default_size(960, 760);
         window.set_search_enabled(true);
@@ -82,11 +82,6 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
                         valign: Gtk.Align.CENTER,
                     });
                     checks[type] = check;
-
-                    // Garden Pack characters only show while the Garden Pack is on
-                    if (DOOM_TYPES.includes(type)) {
-                        settings.bind('doom-pack', row, 'visible', Gio.SettingsBindFlags.GET);
-                    }
 
                     check.connect('toggled', () => {
                         let current = new Set(settings.get_strv('gnomelet-type'));
@@ -381,27 +376,17 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         respawnRow.add_suffix(respawnButton);
         actionsGroup.add(respawnRow);
 
-        // Garden Pack Group (engine from carlosbrito92/doomelets, original characters)
+        // Garden character skills (engine from carlosbrito92/doomelets, original characters)
         const doomGroup = new Adw.PreferencesGroup({
-            title: 'Garden Pack',
-            description: 'Optional night garden characters (Thimble, Thornling, Puffweed, Nimbus, Glim, Truffle, Dot). Off by default. Once on, tick them in the character list above.',
+            title: 'Garden Characters',
+            description: 'What Thimble, Thornling, Puffweed, Nimbus, Glim, Truffle and Dot do when they are on your desktop. Tick them in the character list.',
         });
-        pagePacks.add(doomGroup);
-
-        const doomPackRow = new Adw.ActionRow({
-            title: 'Enable Garden Pack',
-            subtitle: 'Adds the Garden Pack characters to the character list',
-        });
-        const doomPackSwitch = new Gtk.Switch({ valign: Gtk.Align.CENTER });
-        settings.bind('doom-pack', doomPackSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
-        doomPackRow.add_suffix(doomPackSwitch);
-        doomGroup.add(doomPackRow);
+        pageBehavior.add(doomGroup);
 
         const addDoomSwitch = (key, title, subtitle) => {
             const row = new Adw.ActionRow({ title, subtitle });
             const sw = new Gtk.Switch({ valign: Gtk.Align.CENTER });
             settings.bind(key, sw, 'active', Gio.SettingsBindFlags.DEFAULT);
-            settings.bind('doom-pack', row, 'sensitive', Gio.SettingsBindFlags.GET);
             row.add_suffix(sw);
             doomGroup.add(row);
         };
@@ -410,7 +395,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         addDoomSwitch('doom-portals', 'Portals From New Windows',
             'Opening a window sometimes lets a weed out of a swirling portal on top of it');
         addDoomSwitch('doom-window-events', 'React To Windows',
-            'Garden Pack characters nearby stop and look when a window opens, closes or minimizes');
+            'Garden characters nearby stop and look when a window opens, closes or minimizes');
         addDoomSwitch('doom-cursor', 'Cursor Reactions',
             'They notice and stare at the pointer, Nimbus follows it, Thimble guards it');
         addDoomSwitch('doom-pet-critters', 'Pet Companions',
@@ -421,7 +406,7 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
             title: 'Claude Agent Pet',
             description: 'An optional interactive pet that reacts to your Claude session. Off by default.',
         });
-        pagePacks.add(claudeGroup);
+        pageClaude.add(claudeGroup);
 
         const claudeCountRow = new Adw.ActionRow({
             title: 'Number of Claude Pets',
@@ -466,7 +451,6 @@ export default class DesktopGnomeletsPreferences extends ExtensionPreferences {
         wrapRow.add_prefix(new Gtk.Image({ icon_name: 'object-flip-horizontal-symbolic' }));
         openFolderRow.add_prefix(new Gtk.Image({ icon_name: 'folder-open-symbolic' }));
         respawnRow.add_prefix(new Gtk.Image({ icon_name: 'view-refresh-symbolic' }));
-        doomPackRow.add_prefix(new Gtk.Image({ icon_name: 'applications-games-symbolic' }));
         claudeCountRow.add_prefix(new Gtk.Image({ icon_name: 'avatar-default-symbolic' }));
     }
 }

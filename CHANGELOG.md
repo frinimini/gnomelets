@@ -2,6 +2,12 @@
 
 This fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets) merges the features of the community forks. Each entry names whose work it is; the full list with fork links is in [CREDITS.md](CREDITS.md). The code is GPL-3.0, with the exception of the Guybrush artwork (see CREDITS.md).
 
+## Unreleased
+
+### Changed
+
+- The Garden Pack is no longer a separate pack: the garden characters are regular characters in the list, and their skills (combat, portals, window and cursor reactions, pet companions) are switches under **Behavior**. The pack switch is gone and the Packs tab is now **Claude Pet**.
+
 ## 2.1.1
 
 ### Changed

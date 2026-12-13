@@ -11,7 +11,7 @@
   <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-2fa84f"></a>
 </p>
 
-<p align="center"><img src="docs/walk.gif" alt="Calm companions and Garden Pack characters walking" width="560"></p>
+<p align="center"><img src="docs/walk.gif" alt="Calm companions and garden characters walking" width="560"></p>
 
 https://github.com/user-attachments/assets/2a6e47ec-c063-4d65-87ba-e7559144d641
 
@@ -23,7 +23,8 @@ This is an extended fork of [ihpled/gnomelets](https://github.com/ihpled/gnomele
 - [Quick start](#quick-start)
 - [Characters](#characters)
 - [Settings](#settings)
-- [Optional packs](#optional-packs)
+- [Garden characters](#garden-characters)
+- [Claude Agent Pet](#claude-agent-pet)
 - [Adding custom characters](#adding-custom-characters)
 - [Ports](#ports)
 - [Development](#development)
@@ -37,9 +38,9 @@ This is an extended fork of [ihpled/gnomelets](https://github.com/ihpled/gnomele
 | **Lifelike movement** | Gravity, landing on windows and docks (Dash to Dock, Dash to Panel), smart jumps between surfaces, multi-monitor support, and a smooth 30, 60 or 120 FPS motion rate. |
 | **Hands-on** | Pick characters up and fling them with momentum, right-click for *Stay Idle*, *Respawn* and *Settings*. |
 | **Alive** | Walk, run, idle and sleep states with adjustable odds; characters chase, fight, give gifts, steal and bow when they meet. |
-| **Calm or playful** | Gentle companions that breathe and nap, or the optional Garden Pack with playful skirmishes. |
+| **Calm or playful** | Gentle companions that breathe and nap, or the garden characters with playful skirmishes. |
 | **Yours** | State is remembered across restarts, screen edges can wrap around, and you can add your own characters. |
-| **Optional extras** | Claude Agent Pet, gore options (off by default), top bar menu. |
+| **Optional extras** | Claude Agent Pet (off by default), gore options (off by default), top bar menu. |
 
 ## Quick start
 
@@ -67,7 +68,7 @@ Then restart GNOME Shell as above. `scripts/install.sh --zip` and `scripts/pack.
 
 ## Characters
 
-Twelve characters ship with the extension, plus the calm companions, the Garden Pack characters and the Claude pet. Tick the ones you want in the settings; with several ticked they spawn evenly.
+Twelve characters ship with the extension, plus the calm companions, the garden characters and the optional Claude pet. Tick the ones you want in the settings; with several ticked they spawn evenly.
 
 ![All characters](docs/characters.png)
 
@@ -82,7 +83,7 @@ The images are made from the extension's own art. Guybrush is left out because i
 | Guybrush | Unofficial fan art, no known license for the artwork; see [CREDITS.md](CREDITS.md) | marcomilone |
 | Mochi, Sprout, Pebble | Calm companions: gentle walk, breathing, long naps, reactions to being picked up | original, this fork |
 | Claude | Optional pet, not in the list; set *Number of Claude Pets* | raghavburtony-creator |
-| Thimble, Thornling, Nimbus and more | Optional Garden Pack | original art, this fork; engine by carlosbrito92 |
+| Thimble, Thornling, Nimbus and more | The garden characters, with playful skills (see below) | original art, this fork; skills engine by carlosbrito92 |
 
 ## Settings
 
@@ -92,8 +93,8 @@ The preferences window has five tabs and a search button.
 | --- | --- |
 | **Characters** | Which characters appear (the list updates with any new folder in `images`), how many gnomelets roam, and their size. |
 | **Display** | *Spawn Offset from Top*; *In Front of Maximized* (Allow, Partial or Disallow: Partial hides gnomelets only while a maximized or full-screen window is focused, Disallow keeps them behind such windows); *In Front of Dock* and *Dock Support* (Dash to Dock (Ubuntu Dock), Dash to Panel or None); *Show Menu Indicator* for the top bar menu; *Motion Frame Rate* (30, 60 default, or 120 FPS; speeds stay the same, only the smoothness changes). |
-| **Behavior** | *Jump Power*; *Allow Interaction* (dragging and the right-click menu); *Pet Interactions* (on by default); *Wrap Around Screen Edges* (on by default; off makes them bounce off the walls); *Behavior Probabilities* for walking, running, idling and sleeping, plus running speed. |
-| **Packs** | *Enable Garden Pack* with a switch for each of its features, and the Claude Agent Pet options. |
+| **Behavior** | *Jump Power*; *Allow Interaction* (dragging and the right-click menu); *Pet Interactions* (on by default); *Wrap Around Screen Edges* (on by default; off makes them bounce off the walls); *Behavior Probabilities* for walking, running, idling and sleeping, plus running speed.; the *Garden Characters* skills (combat, portals, window and cursor reactions, pet companions). |
+| **Claude Pet** | The Claude Agent Pet options. |
 | **Advanced** | The gore options (*Death by Fall* splats a character that falls from high up, *Death by Click* makes it burst into particles; both off by default and the character returns a moment later), *Open Images Folder*, and *Reset State* to respawn everyone. |
 
 ### Pet interactions
@@ -108,21 +109,19 @@ When two characters meet, they react. Chases come from [ki11e6](https://github.c
 
 Acts last about 6 seconds, and a character waits about 9 seconds before taking part in another. Characters held still with *Stay Idle* do not take part. The rules are tables at the top of `src/utils.js`, so adding a character to them is one line.
 
-## Optional packs
+## Garden characters
 
-Both packs are off by default.
-
-### Garden Pack
-
-A night garden cast drawn for this fork: **Thimble**, a hedgehog with a straw hat and a watering can (also in a **Thimble Dusk** color, only one is on screen), the weed sprites **Thornling** and **Puffweed**, **Nimbus**, a grumpy rain cloud, and three harmless friends, **Glim** the firefly, **Truffle** the mole and **Dot** the ladybird. The game engine behind them comes from [carlosbrito92/doomelets](https://github.com/carlosbrito92/doomelets). Turn on **Enable Garden Pack** in the preferences, then tick the characters you want. Each feature has its own switch:
+A night garden cast drawn for this fork: **Thimble**, a hedgehog with a straw hat and a watering can (also in a **Thimble Dusk** color, only one is on screen), the weed sprites **Thornling** and **Puffweed**, **Nimbus**, a grumpy rain cloud, and three harmless friends, **Glim** the firefly, **Truffle** the mole and **Dot** the ladybird. They are regular characters: tick them in the character list like any other. Their skills have a switch each under **Behavior**, all on by default:
 
 *   **Combat**: Thimble chases the weeds and clouds, and they throw things back. A character that is beaten puffs into petals and comes back a few seconds later.
 *   **Portals From New Windows**: opening a window sometimes lets a weed out of a portal on top of it. It leaves after about two minutes.
-*   **React To Windows**: pack characters nearby stop and look when a window opens, closes or minimizes.
+*   **React To Windows**: garden characters nearby stop and look when a window opens, closes or minimizes.
 *   **Cursor Reactions**: they notice the pointer and turn to it, Nimbus follows it shyly, and Thimble comes to guard a pointer that stays still.
 *   **Pet Companions**: with no weeds around, Thimble stops to pet regular characters that pass by.
 
 Thimble counts toward the number of characters, and there is always exactly one while selected. Run `node --test tests/behavior.test.mjs` to test the behavior logic.
+
+**Thanks to carlosbrito92.** The skills engine (animation manifests, combat, projectiles, portals, cursor and window reactions, tests and the KDE port) comes from his [doomelets](https://github.com/carlosbrito92/doomelets) fork. The characters here are new, and the engine is credited in [CREDITS.md](CREDITS.md).
 
 ### Claude Agent Pet
 
@@ -151,7 +150,7 @@ All frames of one character must have the same size. If you share a character, s
 
 ## Ports
 
-The [ports](ports) folder has a macOS menu-bar app (from PeterAtger) and a KDE Plasma 6 KWin script for the Garden Pack (from carlosbrito92). They are separate apps copied from other forks and are untested here; see [ports/README.md](ports/README.md).
+The [ports](ports) folder has a macOS menu-bar app (from PeterAtger) and a KDE Plasma 6 KWin script for the garden characters (from carlosbrito92). They are separate apps copied from other forks and are untested here; see [ports/README.md](ports/README.md).
 
 ## Development
 
@@ -201,13 +200,13 @@ Other scripts: `scripts/install.sh` installs only, and `scripts/install.sh --zip
 
 *   **The extension does not show up**: restart GNOME Shell (log out and in on Wayland) and check `gnome-extensions info gnomelets@mcast.gnomext.com`. The metadata supports GNOME Shell 45 to 51.
 *   **The settings look old after an update**: restart GNOME Shell; see the note about the version in Development.
-*   **Garden Pack characters or the Claude pet do not appear**: both are off by default. Turn on *Enable Garden Pack* or set *Number of Claude Pets* above 0.
+*   **The Claude pet does not appear**: it is off by default. Set *Number of Claude Pets* above 0.
 *   **Characters do not react to clicks**: turn on *Allow Interaction*.
 *   **Extensions got switched off after a crash**: GNOME turns user extensions off after a shell crash. Turn them back on with `gsettings set org.gnome.shell disable-user-extensions false`.
 
 ## License and credits
 
-GPL-3.0, the same as upstream (see [LICENSE](LICENSE)). This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); the original work remains copyright of its authors, and modifications in this fork are Copyright (C) 2026 frinimini. [CREDITS.md](CREDITS.md) lists the original authors, each merged contribution with a link to the fork it came from, and the notice for third-party artwork: Guybrush (the artwork has no known license). The Garden Pack and calm companion art is original to this fork. The changes are in [CHANGELOG.md](CHANGELOG.md).
+GPL-3.0, the same as upstream (see [LICENSE](LICENSE)). This is a fork of [ihpled/gnomelets](https://github.com/ihpled/gnomelets); the original work remains copyright of its authors, and modifications in this fork are Copyright (C) 2026 frinimini. [CREDITS.md](CREDITS.md) lists the original authors, each merged contribution with a link to the fork it came from, and the notice for third-party artwork: Guybrush (the artwork has no known license). The garden characters and calm companion art is original to this fork. The changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 <p align="center"><sub>Created with ❤️ for the GNOME community.</sub></p>
